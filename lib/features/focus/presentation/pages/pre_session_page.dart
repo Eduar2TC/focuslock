@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:focuslock/l10n/app_localizations.dart';
-import 'package:focuslock/shared/theme/app_theme.dart';
-import 'package:focuslock/app/dependencies.dart';
-import 'package:focuslock/features/apps/data/repositories/app_repository.dart';
+
+import '../../../../app/dependencies.dart';
+import '../../../../l10n/app_localizations.dart';
+import '../../../../shared/theme/app_theme.dart';
+import '../../../apps/data/repositories/app_repository.dart';
 
 class PreSessionPage extends ConsumerStatefulWidget {
   const PreSessionPage({super.key});
@@ -37,8 +38,7 @@ class _PreSessionPageState extends ConsumerState<PreSessionPage> {
     super.didChangeDependencies();
     if (!_prefilled) {
       _prefilled = true;
-      _taskController.text =
-          AppLocalizations.of(context)!.presessionTaskDefault;
+      _taskController.text = AppLocalizations.of(context)!.presessionTaskDefault;
     }
   }
 
@@ -92,7 +92,6 @@ class _PreSessionPageState extends ConsumerState<PreSessionPage> {
 
   Widget _buildSetupHeader(AppLocalizations l10n) {
     return Container(
-      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: AppTheme.cardColor,
         borderRadius: BorderRadius.circular(16),
@@ -106,74 +105,78 @@ class _PreSessionPageState extends ConsumerState<PreSessionPage> {
               width: 144,
               height: 144,
               decoration: BoxDecoration(
-                color: AppTheme.primaryColor.withValues(alpha: 0.1),
                 shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: [
+                    AppTheme.primaryColor.withValues(alpha: 0.1),
+                    AppTheme.primaryColor.withValues(alpha: 0.05),
+                    AppTheme.primaryColor.withValues(alpha: 0.0),
+                  ],
+                  stops: const [0, 0.5, 1],
+                ),
               ),
             ),
           ),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: AppTheme.primaryColor.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(9999),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(Icons.verified_user,
-                              size: 14, color: AppTheme.primaryColor),
-                          const SizedBox(width: 6),
-                          Text(
-                            l10n.presessionSetupChip,
-                            style: const TextStyle(
-                              fontFamily: AppTheme.fontFamily,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 1,
-                              color: AppTheme.primaryColor,
+          Container(
+            padding: const EdgeInsets.all(20),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: AppTheme.primaryColor.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(9999),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.verified_user, size: 14, color: AppTheme.primaryColor),
+                            const SizedBox(width: 6),
+                            Text(
+                              l10n.presessionSetupChip,
+                              style: const TextStyle(
+                                fontFamily: AppTheme.fontFamily,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 1,
+                                color: AppTheme.primaryColor,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      l10n.presessionReadyTitle,
-                      style: Theme.of(context).textTheme.headlineMedium,
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      l10n.presessionReadySubtitle,
-                      style: Theme.of(context)
-                          .textTheme
-                          .bodySmall
-                          ?.copyWith(fontSize: 14),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 12),
-              const SizedBox(
-                width: 48,
-                height: 48,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: AppTheme.surfaceContainerHighest,
-                    shape: BoxShape.circle,
+                      const SizedBox(height: 12),
+                      Text(
+                        l10n.presessionReadyTitle,
+                        style: Theme.of(context).textTheme.headlineMedium,
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        l10n.presessionReadySubtitle,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 14),
+                      ),
+                    ],
                   ),
-                  child: Icon(Icons.lock_clock,
-                      size: 26, color: AppTheme.primaryColor),
                 ),
-              ),
-            ],
+                const SizedBox(width: 12),
+                const SizedBox(
+                  width: 48,
+                  height: 48,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: AppTheme.surfaceContainerHighest,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(Icons.lock_clock, size: 26, color: AppTheme.primaryColor),
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -189,10 +192,7 @@ class _PreSessionPageState extends ConsumerState<PreSessionPage> {
             Expanded(
               child: Text(
                 l10n.presessionTaskLabel,
-                style: Theme.of(context)
-                    .textTheme
-                    .titleMedium
-                    ?.copyWith(fontSize: 15),
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(fontSize: 15),
               ),
             ),
             Text(
@@ -216,21 +216,18 @@ class _PreSessionPageState extends ConsumerState<PreSessionPage> {
           child: Row(
             children: [
               const SizedBox(width: 14),
-              const Icon(Icons.edit_note,
-                  size: 22, color: AppTheme.primaryColor),
+              const Icon(Icons.edit_note, size: 22, color: AppTheme.primaryColor),
               const SizedBox(width: 12),
               Expanded(
                 child: TextField(
                   controller: _taskController,
-                  style:
-                      const TextStyle(fontSize: 16, color: AppTheme.onSurface),
+                  style: const TextStyle(fontSize: 16, color: AppTheme.onSurface),
                   decoration: InputDecoration(
                     border: InputBorder.none,
                     enabledBorder: InputBorder.none,
                     focusedBorder: InputBorder.none,
                     hintText: l10n.presessionTaskHint,
-                    hintStyle:
-                        const TextStyle(color: AppTheme.onSurfaceVariant),
+                    hintStyle: const TextStyle(color: AppTheme.onSurfaceVariant),
                     contentPadding: const EdgeInsets.symmetric(vertical: 15),
                   ),
                   textCapitalization: TextCapitalization.sentences,
@@ -238,8 +235,7 @@ class _PreSessionPageState extends ConsumerState<PreSessionPage> {
               ),
               IconButton(
                 onPressed: _taskController.clear,
-                icon: const Icon(Icons.close,
-                    size: 18, color: AppTheme.onSurfaceVariant),
+                icon: const Icon(Icons.close, size: 18, color: AppTheme.onSurfaceVariant),
                 tooltip: l10n.commonClear,
               ),
             ],
@@ -258,10 +254,7 @@ class _PreSessionPageState extends ConsumerState<PreSessionPage> {
             Expanded(
               child: Text(
                 l10n.presessionDurationLabel,
-                style: Theme.of(context)
-                    .textTheme
-                    .titleMedium
-                    ?.copyWith(fontSize: 15),
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(fontSize: 15),
               ),
             ),
             TextButton(
@@ -294,9 +287,7 @@ class _PreSessionPageState extends ConsumerState<PreSessionPage> {
                   margin: const EdgeInsets.symmetric(horizontal: 2.5),
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   decoration: BoxDecoration(
-                    color: isSelected
-                        ? AppTheme.primaryContainer
-                        : AppTheme.surfaceContainerHigh,
+                    color: isSelected ? AppTheme.primaryContainer : AppTheme.surfaceContainerHigh,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Column(
@@ -306,11 +297,8 @@ class _PreSessionPageState extends ConsumerState<PreSessionPage> {
                         style: TextStyle(
                           fontFamily: AppTheme.fontFamily,
                           fontSize: 20,
-                          fontWeight:
-                              isSelected ? FontWeight.w700 : FontWeight.w600,
-                          color: isSelected
-                              ? AppTheme.onPrimaryContainer
-                              : AppTheme.onSurfaceVariant,
+                          fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
+                          color: isSelected ? AppTheme.onPrimaryContainer : AppTheme.onSurfaceVariant,
                         ),
                       ),
                       const SizedBox(height: 2),
@@ -320,9 +308,7 @@ class _PreSessionPageState extends ConsumerState<PreSessionPage> {
                           fontFamily: AppTheme.fontFamily,
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
-                          color: isSelected
-                              ? AppTheme.onPrimaryContainer
-                              : AppTheme.onSurfaceVariant,
+                          color: isSelected ? AppTheme.onPrimaryContainer : AppTheme.onSurfaceVariant,
                         ),
                       ),
                     ],
@@ -366,15 +352,11 @@ class _PreSessionPageState extends ConsumerState<PreSessionPage> {
                 children: [
                   Text(
                     l10n.presessionAppsToBlock,
-                    style: Theme.of(context)
-                        .textTheme
-                        .titleMedium
-                        ?.copyWith(fontSize: 15),
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(fontSize: 15),
                   ),
                   const SizedBox(width: 8),
                   Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     decoration: BoxDecoration(
                       color: AppTheme.surfaceContainerHighest,
                       borderRadius: BorderRadius.circular(9999),
@@ -413,8 +395,7 @@ class _PreSessionPageState extends ConsumerState<PreSessionPage> {
             ),
             child: Text(
               l10n.presessionNoBlockedApps,
-              style:
-                  Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 13),
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 13),
             ),
           )
         else
@@ -427,8 +408,7 @@ class _PreSessionPageState extends ConsumerState<PreSessionPage> {
                 GestureDetector(
                   onTap: () => context.push('/apps'),
                   child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                     decoration: BoxDecoration(
                       color: AppTheme.cardColor,
                       borderRadius: BorderRadius.circular(9999),
@@ -457,8 +437,7 @@ class _PreSessionPageState extends ConsumerState<PreSessionPage> {
           padding: const EdgeInsets.symmetric(horizontal: 4),
           child: Text(
             l10n.presessionEnforcementMode,
-            style:
-                Theme.of(context).textTheme.titleMedium?.copyWith(fontSize: 15),
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(fontSize: 15),
           ),
         ),
         const SizedBox(height: 12),
@@ -515,9 +494,7 @@ class _PreSessionPageState extends ConsumerState<PreSessionPage> {
     final task = _taskController.text.trim();
     if (task.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-            content:
-                Text(AppLocalizations.of(context)!.presessionErrorEmptyTask)),
+        SnackBar(content: Text(AppLocalizations.of(context)!.presessionErrorEmptyTask)),
       );
       return;
     }
@@ -526,8 +503,7 @@ class _PreSessionPageState extends ConsumerState<PreSessionPage> {
       if (_enabledBlockedApps.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content:
-                Text(AppLocalizations.of(context)!.presessionErrorRequiresApps),
+            content: Text(AppLocalizations.of(context)!.presessionErrorRequiresApps),
           ),
         );
         return;
@@ -557,10 +533,8 @@ class _PreSessionPageState extends ConsumerState<PreSessionPage> {
   /// instead of silently skipping the blocked-app gate.
   Future<bool> _hasBlockingPermissions() async {
     try {
-      final result =
-          await ref.read(nativeFocusServiceProvider).hasRequiredPermissions();
-      return (result['accessibility'] ?? false) &&
-          (result['usageStats'] ?? false);
+      final result = await ref.read(nativeFocusServiceProvider).hasRequiredPermissions();
+      return (result['accessibility'] ?? false) && (result['usageStats'] ?? false);
     } catch (_) {
       // Non-Android environment (tests/desktop): do not block the flow.
       return true;
@@ -573,8 +547,7 @@ class _PreSessionPageState extends ConsumerState<PreSessionPage> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(Icons.screen_rotation_alt,
-              size: 16, color: AppTheme.primaryColor),
+          const Icon(Icons.screen_rotation_alt, size: 16, color: AppTheme.primaryColor),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
@@ -620,14 +593,9 @@ class _ModeCard extends StatelessWidget {
         curve: Curves.easeOut,
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: selected
-              ? AppTheme.surfaceContainerHighest
-              : AppTheme.surfaceContainerHigh,
+          color: selected ? AppTheme.surfaceContainerHighest : AppTheme.surfaceContainerHigh,
           borderRadius: BorderRadius.circular(12),
-          border: selected
-              ? Border.all(
-                  color: AppTheme.primaryColor.withValues(alpha: 0.4), width: 1)
-              : null,
+          border: selected ? Border.all(color: AppTheme.primaryColor.withValues(alpha: 0.4), width: 1) : null,
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -639,15 +607,10 @@ class _ModeCard extends StatelessWidget {
                 width: 20,
                 height: 20,
                 decoration: BoxDecoration(
-                  color: selected
-                      ? AppTheme.primaryColor
-                      : AppTheme.surfaceContainerHighest,
+                  color: selected ? AppTheme.primaryColor : AppTheme.surfaceContainerHighest,
                   shape: BoxShape.circle,
                 ),
-                child: selected
-                    ? const Icon(Icons.circle,
-                        size: 8, color: AppTheme.onPrimaryColor)
-                    : null,
+                child: selected ? const Icon(Icons.circle, size: 8, color: AppTheme.onPrimaryColor) : null,
               ),
             ),
             const SizedBox(width: 14),
@@ -665,8 +628,7 @@ class _ModeCard extends StatelessWidget {
                       ),
                       if (recommended)
                         Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 8, vertical: 2),
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                           decoration: BoxDecoration(
                             color: AppTheme.primaryColor.withValues(alpha: 0.2),
                             borderRadius: BorderRadius.circular(9999),
@@ -689,10 +651,7 @@ class _ModeCard extends StatelessWidget {
                   const SizedBox(height: 6),
                   Text(
                     description,
-                    style: Theme.of(context)
-                        .textTheme
-                        .bodySmall
-                        ?.copyWith(fontSize: 13),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 13),
                   ),
                 ],
               ),
@@ -711,9 +670,7 @@ class _AppBlockChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final monogram = app.appName.isNotEmpty
-        ? app.appName.substring(0, 1).toUpperCase()
-        : app.packageName.substring(0, 1).toUpperCase();
+    final monogram = app.appName.isNotEmpty ? app.appName.substring(0, 1).toUpperCase() : app.packageName.substring(0, 1).toUpperCase();
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
@@ -745,8 +702,7 @@ class _AppBlockChip extends StatelessWidget {
           const SizedBox(width: 8),
           Text(
             app.appName,
-            style:
-                Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 12),
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 12),
           ),
         ],
       ),
@@ -758,8 +714,7 @@ class _CustomDurationSheet extends ConsumerStatefulWidget {
   const _CustomDurationSheet();
 
   @override
-  ConsumerState<_CustomDurationSheet> createState() =>
-      _CustomDurationSheetState();
+  ConsumerState<_CustomDurationSheet> createState() => _CustomDurationSheetState();
 }
 
 class _CustomDurationSheetState extends ConsumerState<_CustomDurationSheet> {

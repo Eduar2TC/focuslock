@@ -158,8 +158,14 @@ class HomePage extends ConsumerWidget {
               width: 192,
               height: 192,
               decoration: BoxDecoration(
-                color: AppTheme.primaryContainer.withValues(alpha: 0.12),
                 shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: [
+                    AppTheme.primaryContainer.withValues(alpha: 0.12),
+                    AppTheme.primaryContainer.withValues(alpha: 0.0),
+                  ],
+                  radius: 0.8,
+                ),
               ),
             ),
           ),

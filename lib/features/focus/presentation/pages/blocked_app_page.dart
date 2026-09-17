@@ -1,11 +1,12 @@
 import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../app/dependencies.dart';
+import '../../../../core/extensions/extensions.dart';
+import '../../../../l10n/app_localizations.dart';
+import '../../../../shared/theme/app_theme.dart';
 import 'package:go_router/go_router.dart';
-import 'package:focuslock/l10n/app_localizations.dart';
-import 'package:focuslock/shared/theme/app_theme.dart';
-import 'package:focuslock/core/extensions/extensions.dart';
-import 'package:focuslock/app/dependencies.dart';
 
 class BlockedAppPage extends ConsumerStatefulWidget {
   const BlockedAppPage({super.key});
@@ -29,16 +30,12 @@ class _BlockedAppPageState extends ConsumerState<BlockedAppPage> {
     if (controller != null && controller.session.isActive) return;
 
     try {
-      final active =
-          await ref.read(focusSessionRepositoryProvider).getActiveSession();
+      final active = await ref.read(focusSessionRepositoryProvider).getActiveSession();
       if (active == null || !active.isActive || !mounted) return;
 
-      await ref
-          .read(focusSessionControllerProvider.notifier)
-          .restoreActiveSession(active);
+      await ref.read(focusSessionControllerProvider.notifier).restoreActiveSession(active);
 
-      final attempt =
-          await ref.read(nativeFocusServiceProvider).getLastBlockedAppAttempt();
+      final attempt = await ref.read(nativeFocusServiceProvider).getLastBlockedAppAttempt();
       if (attempt != null && mounted) {
         final packageName = attempt['packageName'] ?? attempt.values.first;
         ref.read(blockedAppAttemptProvider.notifier).state = packageName;
@@ -58,11 +55,8 @@ class _BlockedAppPageState extends ConsumerState<BlockedAppPage> {
     final remaining = state?.remaining ?? Duration.zero;
     final progress = state?.progress ?? 0.0;
     final planned = state?.session.plannedDuration ?? Duration.zero;
-    final isStrict =
-        ref.read(settingsRepositoryProvider).enforcementLevel == 'strict';
-    final allowCancel = isStrict
-        ? false
-        : ref.read(settingsRepositoryProvider).allowCancelSession;
+    final isStrict = ref.read(settingsRepositoryProvider).enforcementLevel == 'strict';
+    final allowCancel = isStrict ? false : ref.read(settingsRepositoryProvider).allowCancelSession;
 
     final appName = _blockedAppName(ref, l10n, attemptedPackage);
 
@@ -88,14 +82,10 @@ class _BlockedAppPageState extends ConsumerState<BlockedAppPage> {
               Text(
                 l10n.blockedBreathe,
                 textAlign: TextAlign.center,
-                style: Theme.of(context)
-                    .textTheme
-                    .bodySmall
-                    ?.copyWith(fontSize: 14),
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 14),
               ),
               const SizedBox(height: 24),
-              _buildIntentionCard(
-                  context, l10n, task, remaining, progress, planned),
+              _buildIntentionCard(context, l10n, task, remaining, progress, planned),
               const SizedBox(height: 12),
               _buildBlockedAppCard(context, l10n, appName),
               const SizedBox(height: 12),
@@ -109,14 +99,10 @@ class _BlockedAppPageState extends ConsumerState<BlockedAppPage> {
     );
   }
 
-  String _blockedAppName(
-      WidgetRef ref, AppLocalizations l10n, String? packageName) {
+  String _blockedAppName(WidgetRef ref, AppLocalizations l10n, String? packageName) {
     if (packageName == null) return l10n.blockedFallbackApp;
     final repository = ref.read(appRepositoryProvider);
-    final match = repository
-        .getBlockedApps()
-        .where((a) => a.packageName == packageName)
-        .toList();
+    final match = repository.getBlockedApps().where((a) => a.packageName == packageName).toList();
     if (match.isNotEmpty && match.first.appName.isNotEmpty) {
       return match.first.appName;
     }
@@ -193,8 +179,7 @@ class _BlockedAppPageState extends ConsumerState<BlockedAppPage> {
                 ),
               ),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
                 decoration: BoxDecoration(
                   color: AppTheme.primaryContainer.withValues(alpha: 0.18),
                   borderRadius: BorderRadius.circular(9999),
@@ -241,8 +226,7 @@ class _BlockedAppPageState extends ConsumerState<BlockedAppPage> {
                     const SizedBox(height: 4),
                     Row(
                       children: [
-                        const Icon(Icons.timelapse_rounded,
-                            size: 14, color: AppTheme.primaryColor),
+                        const Icon(Icons.timelapse_rounded, size: 14, color: AppTheme.primaryColor),
                         const SizedBox(width: 6),
                         Text(
                           l10n.blockedTimeRemaining(remaining.timerFormatted),
@@ -317,8 +301,7 @@ class _BlockedAppPageState extends ConsumerState<BlockedAppPage> {
               color: AppTheme.surfaceContainerHigh,
               borderRadius: BorderRadius.circular(10),
             ),
-            child: const Icon(Icons.block_rounded,
-                size: 20, color: AppTheme.tertiaryColor),
+            child: const Icon(Icons.block_rounded, size: 20, color: AppTheme.tertiaryColor),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -339,8 +322,7 @@ class _BlockedAppPageState extends ConsumerState<BlockedAppPage> {
               ],
             ),
           ),
-          const Icon(Icons.lock_rounded,
-              size: 20, color: AppTheme.onSurfaceVariant),
+          const Icon(Icons.lock_rounded, size: 20, color: AppTheme.onSurfaceVariant),
         ],
       ),
     );
@@ -356,8 +338,7 @@ class _BlockedAppPageState extends ConsumerState<BlockedAppPage> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.verified_user_rounded,
-              size: 20, color: AppTheme.tertiaryColor),
+          const Icon(Icons.verified_user_rounded, size: 20, color: AppTheme.tertiaryColor),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -370,10 +351,7 @@ class _BlockedAppPageState extends ConsumerState<BlockedAppPage> {
                 const SizedBox(height: 4),
                 Text(
                   l10n.blockedStrictWarning,
-                  style: Theme.of(context)
-                      .textTheme
-                      .bodySmall
-                      ?.copyWith(height: 1.4),
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(height: 1.4),
                 ),
               ],
             ),
@@ -402,8 +380,7 @@ class _BlockedAppPageState extends ConsumerState<BlockedAppPage> {
                 context.go('/focus');
               }
             },
-            icon: const Icon(Icons.arrow_back_rounded,
-                size: 20, color: AppTheme.onPrimaryContainer),
+            icon: const Icon(Icons.arrow_back_rounded, size: 20, color: AppTheme.onPrimaryContainer),
             label: Text(l10n.blockedReturnToFocus),
             style: FilledButton.styleFrom(
               backgroundColor: AppTheme.primaryContainer,
@@ -433,8 +410,7 @@ class _BlockedAppPageState extends ConsumerState<BlockedAppPage> {
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.psychology_rounded,
-                size: 14, color: AppTheme.onSurfaceVariant),
+            const Icon(Icons.psychology_rounded, size: 14, color: AppTheme.onSurfaceVariant),
             const SizedBox(width: 6),
             Text(
               l10n.blockedUrges,
@@ -475,8 +451,7 @@ class _BlockedAppPageState extends ConsumerState<BlockedAppPage> {
                   color: AppTheme.errorContainer,
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.pause_circle_rounded,
-                    size: 24, color: AppTheme.onErrorContainer),
+                child: const Icon(Icons.pause_circle_rounded, size: 24, color: AppTheme.onErrorContainer),
               ),
               const SizedBox(height: 14),
               Text(
@@ -487,10 +462,7 @@ class _BlockedAppPageState extends ConsumerState<BlockedAppPage> {
               Text(
                 l10n.blockedBreath,
                 textAlign: TextAlign.center,
-                style: Theme.of(sheetContext)
-                    .textTheme
-                    .bodySmall
-                    ?.copyWith(fontSize: 13),
+                style: Theme.of(sheetContext).textTheme.bodySmall?.copyWith(fontSize: 13),
               ),
               const SizedBox(height: 20),
               SizedBox(
