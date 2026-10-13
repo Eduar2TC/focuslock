@@ -63,11 +63,6 @@ class FocusSessionRepository {
     return data.map(_toEntity).toList();
   }
 
-  Future<List<FocusSession>> getSessionsByDate(DateTime date) async {
-    final data = await _database.getSessionsByDate(date);
-    return data.map(_toEntity).toList();
-  }
-
   Future<Duration> getTotalFocusTime() async {
     return _database.getTotalFocusTime();
   }

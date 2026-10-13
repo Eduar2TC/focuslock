@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:focuslock/l10n/app_localizations.dart';
+import 'package:focuslock/shared/motion/motion.dart';
 import 'package:focuslock/shared/theme/app_theme.dart';
 import 'package:focuslock/core/extensions/extensions.dart';
 import 'package:focuslock/app/dependencies.dart';
@@ -147,10 +148,12 @@ class _FocusPageState extends ConsumerState<FocusPage>
               const SizedBox(height: 14),
               _buildZenPill(l10n),
               const SizedBox(height: 28),
-              if (isBreak)
-                _buildBreakActions(l10n)
-              else
-                _buildControls(l10n, sessionState.isPaused),
+              PhaseSwitcher(
+                phase: isBreak ? 'break' : 'focus',
+                child: isBreak
+                    ? _buildBreakActions(l10n)
+                    : _buildControls(l10n, sessionState.isPaused),
+              ),
               const SizedBox(height: 16),
             ],
           ),
@@ -223,10 +226,13 @@ class _FocusPageState extends ConsumerState<FocusPage>
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        const Icon(
-          Icons.lock_rounded,
-          size: 26,
-          color: AppTheme.primaryColor,
+        PhaseSwitcher(
+          phase: isBreak ? 'break' : 'focus',
+          child: Icon(
+            isBreak ? Icons.coffee_rounded : Icons.lock_rounded,
+            size: 26,
+            color: isBreak ? AppTheme.tertiaryColor : AppTheme.primaryColor,
+          ),
         ),
         const SizedBox(height: 6),
         Text(
@@ -243,14 +249,18 @@ class _FocusPageState extends ConsumerState<FocusPage>
           ),
         ),
         const SizedBox(height: 10),
-        Text(
-          isBreak ? l10n.focusBreakTime : l10n.focusRestrictedMode,
-          style: const TextStyle(
-            fontFamily: AppTheme.fontFamily,
-            fontSize: 11,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 1.6,
-            color: AppTheme.onSurfaceVariant,
+        PhaseSwitcher(
+          phase: isBreak ? 'break' : 'focus',
+          child: Text(
+            isBreak ? l10n.focusBreakTime : l10n.focusRestrictedMode,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontFamily: AppTheme.fontFamily,
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1.6,
+              color: isBreak ? AppTheme.tertiaryColor : AppTheme.onSurfaceVariant,
+            ),
           ),
         ),
         if (isPaused) ...[

@@ -17,11 +17,5 @@ class AppConstants {
   /// Daily focus target used by the home dashboard "Today's Focus" card.
   static const int dailyFocusGoalMinutes = 150;
 
-  static const int scoreCompletedSession = 10;
-  static const int scoreCycleCompleted = 2;
-  static const int scoreFiveMinutesFocused = 1;
-  static const int scoreCancellation = -5;
-  static const int scoreBlockedAttempt = -3;
-
   static const String channelName = 'com.focuslock.app/native';
 }

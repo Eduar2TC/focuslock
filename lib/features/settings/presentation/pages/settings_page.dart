@@ -233,7 +233,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     try {
       final database = ref.read(databaseProvider);
       await database.delete(database.focusSessions).go();
-
+      ref.read(sessionsRevisionProvider.notifier).state++;
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(

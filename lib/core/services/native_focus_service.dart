@@ -1,6 +1,6 @@
 import 'package:flutter/services.dart';
-import '../constants/app_constants.dart';
-import '../models/app_models.dart';
+import 'package:focuslock/core/constants/app_constants.dart';
+import 'package:focuslock/core/models/app_models.dart';
 
 class NativeFocusService {
   static const _channel = MethodChannel(AppConstants.channelName);

@@ -57,10 +57,4 @@ class SettingsRepository {
   Future<void> completeOnboarding() async {
     await _prefs.setBool('hasCompletedOnboarding', true);
   }
-
-  String get theme => _prefs.getString('theme') ?? 'dark';
-
-  Future<void> setTheme(String theme) async {
-    await _prefs.setString('theme', theme);
-  }
 }

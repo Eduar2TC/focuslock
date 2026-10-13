@@ -10,6 +10,7 @@ import 'package:focuslock/app/dependencies.dart';
 import 'package:focuslock/features/apps/data/repositories/app_repository.dart';
 import 'package:focuslock/core/constants/app_constants.dart';
 import 'package:focuslock/core/extensions/extensions.dart';
+import 'package:focuslock/shared/motion/motion.dart';
 
 class StatisticsPage extends ConsumerStatefulWidget {
   const StatisticsPage({super.key});
@@ -68,20 +69,38 @@ class _StatisticsPageState extends ConsumerState<StatisticsPage> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 96),
       children: [
-        _buildHeader(context, l10n, period),
-        const SizedBox(height: 16),
-        _PeriodSwitcher(
-          period: _period,
-          onChanged: (value) => setState(() => _period = value),
+        StaggeredEntrance(
+          index: 0,
+          child: _buildHeader(context, l10n, period),
         ),
         const SizedBox(height: 16),
-        _buildMetricsGrid(context, l10n, data),
+        StaggeredEntrance(
+          index: 1,
+          child: _PeriodSwitcher(
+            period: _period,
+            onChanged: (value) => setState(() => _period = value),
+          ),
+        ),
         const SizedBox(height: 16),
-        _buildFocusChartCard(context, l10n, data),
+        StaggeredEntrance(
+          index: 2,
+          child: _buildMetricsGrid(context, l10n, data),
+        ),
         const SizedBox(height: 16),
-        _buildInterventionsCard(context, l10n, data),
+        StaggeredEntrance(
+          index: 3,
+          child: _buildFocusChartCard(context, l10n, data),
+        ),
         const SizedBox(height: 16),
-        _buildQualityCard(context, l10n, data),
+        StaggeredEntrance(
+          index: 4,
+          child: _buildInterventionsCard(context, l10n, data),
+        ),
+        const SizedBox(height: 16),
+        StaggeredEntrance(
+          index: 5,
+          child: _buildQualityCard(context, l10n, data),
+        ),
       ],
     );
   }
@@ -94,14 +113,22 @@ class _StatisticsPageState extends ConsumerState<StatisticsPage> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 96),
       children: [
-        _buildHeader(context, l10n, data.week),
+        StaggeredEntrance(
+          index: 0,
+          child: _buildHeader(context, l10n, data.week),
+        ),
         const SizedBox(height: 16),
-        _PeriodSwitcher(
-          period: _period,
-          onChanged: (value) => setState(() => _period = value),
+        StaggeredEntrance(
+          index: 1,
+          child: _PeriodSwitcher(
+            period: _period,
+            onChanged: (value) => setState(() => _period = value),
+          ),
         ),
         const SizedBox(height: 24),
-        Container(
+        StaggeredEntrance(
+          index: 2,
+          child: Container(
           padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
             color: AppTheme.cardColor,
@@ -139,6 +166,7 @@ class _StatisticsPageState extends ConsumerState<StatisticsPage> {
               ),
             ],
           ),
+        ),
         ),
       ],
     );
@@ -382,6 +410,7 @@ class _StatisticsPageState extends ConsumerState<StatisticsPage> {
             icon: Icons.local_fire_department_rounded,
             iconColor: AppTheme.tertiaryColor,
             iconTint: AppTheme.tertiaryColor.withValues(alpha: 0.18),
+            glow: true,
           ),
           const SizedBox(height: 10),
           RichText(
@@ -823,12 +852,17 @@ class _MetricHeader extends StatelessWidget {
     required this.icon,
     this.iconColor = AppTheme.primaryColor,
     this.iconTint,
+    this.glow = false,
   });
 
   final String label;
   final IconData icon;
   final Color iconColor;
   final Color? iconTint;
+
+  /// Draws a slowly breathing radial glow behind the icon chip, mirroring
+  /// the treatment of the dashboard cards on Home.
+  final bool glow;
 
   @override
   Widget build(BuildContext context) {
@@ -840,14 +874,35 @@ class _MetricHeader extends StatelessWidget {
             style: Theme.of(context).textTheme.bodySmall,
           ),
         ),
-        Container(
-          width: 26,
-          height: 26,
-          decoration: BoxDecoration(
-            color: iconTint ?? AppTheme.primaryContainer.withValues(alpha: 0.10),
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Icon(icon, size: 15, color: iconColor),
+        Stack(
+          clipBehavior: Clip.none,
+          children: [
+            if (glow)
+              Positioned(
+                right: -10,
+                top: -10,
+                child: SizedBox(
+                  width: 46,
+                  height: 46,
+                  child: BreathingGlow(
+                    colors: [
+                      iconColor.withValues(alpha: 0.20),
+                      iconColor.withValues(alpha: 0.0),
+                    ],
+                  ),
+                ),
+              ),
+            Container(
+              width: 26,
+              height: 26,
+              decoration: BoxDecoration(
+                color:
+                    iconTint ?? AppTheme.primaryContainer.withValues(alpha: 0.10),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Icon(icon, size: 15, color: iconColor),
+            ),
+          ],
         ),
       ],
     );

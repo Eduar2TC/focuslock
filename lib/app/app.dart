@@ -5,7 +5,7 @@ import 'package:focuslock/l10n/app_localizations.dart';
 import 'package:focuslock/l10n/l10n_access.dart';
 import 'router.dart';
 import 'dependencies.dart';
-import '../../shared/theme/app_theme.dart';
+import 'package:focuslock/shared/theme/app_theme.dart';
 
 class FocusLockApp extends ConsumerWidget {
   const FocusLockApp({super.key});
@@ -15,14 +15,14 @@ class FocusLockApp extends ConsumerWidget {
     final router = ref.watch(routerProvider);
 
     // Global observer: whenever a session completes (from any screen) go to
-    // the completion page and refresh the cached dashboard/statistics data.
+    // the completion page. El refresco de datos (streak, dashboard,
+    // estadísticas) lo dispara el controller vía sessionsRevisionProvider
+    // una vez que la sesión ya está guardada en la BD.
     ref.listen(focusSessionControllerProvider, (previous, next) {
-      if (next != null && next.session.isCompleted) {
+      if (next != null &&
+          next.session.isCompleted &&
+          previous?.session.isCompleted != true) {
         router.go('/completion');
-        ref.invalidate(homeDashboardProvider);
-        ref.invalidate(currentStreakProvider);
-        ref.invalidate(completedSessionsCountProvider);
-        ref.invalidate(totalFocusTimeProvider);
       }
     });
 

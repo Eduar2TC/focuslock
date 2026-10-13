@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:focuslock/core/utils/score_calculator.dart';
 import 'package:focuslock/features/focus/domain/entities/focus_session.dart';
 import 'package:focuslock/features/focus/domain/entities/focus_session_state.dart';
+import 'package:focuslock/features/focus/domain/entities/state_machine.dart';
 import 'package:focuslock/features/focus/domain/usecases/pomodoro_engine.dart';
 import 'package:focuslock/features/settings/data/repositories/settings_repository.dart';
 import 'package:focuslock/features/apps/data/repositories/app_repository.dart';
@@ -20,9 +21,11 @@ class FocusSessionController extends StateNotifier<FocusSessionState?> {
   final FocusSessionRepository _sessionRepository;
   final ActiveRunStore _runStore;
 
+  /// Se invoca después de escribir en la BD, para que los providers de
+  /// historial/estadísticas se recalculen con datos ya persistidos.
+  final void Function()? _onSessionPersisted;
+
   StreamSubscription<FocusSessionState>? _stateSubscription;
-  Duration _totalPausedDuration = Duration.zero;
-  DateTime? _pauseStartTime;
 
   FocusSessionController(
     this._engine,
@@ -30,17 +33,22 @@ class FocusSessionController extends StateNotifier<FocusSessionState?> {
     this._appRepository,
     this._nativeService,
     this._sessionRepository,
-    this._runStore,
-  ) : super(null) {
+    this._runStore, {
+    void Function()? onSessionPersisted,
+  })  : _onSessionPersisted = onSessionPersisted,
+        super(null) {
     _stateSubscription = _engine.stateStream.listen((sessionState) {
       if (mounted) {
         final previous = state;
         _detectCycleCompletion(previous, sessionState);
         _detectSessionCompletion(previous, sessionState);
         state = sessionState;
-        if (sessionState.session.isActive &&
-            previous?.isBreak != sessionState.isBreak) {
+        final phaseChanged = previous != null &&
+            (previous.isBreak != sessionState.isBreak ||
+                previous.isPaused != sessionState.isPaused);
+        if (sessionState.session.isActive && phaseChanged) {
           _writeRunSnapshot();
+          _refreshNotification(sessionState);
         }
       }
     });
@@ -66,10 +74,13 @@ class FocusSessionController extends StateNotifier<FocusSessionState?> {
 
   void _detectSessionCompletion(
       FocusSessionState? previous, FocusSessionState next) {
-    if (previous == null || _sessionSaved) return;
+    if (_sessionSaved) return;
 
-    final justCompleted = previous.session.status != SessionStatus.completed &&
-        next.session.status == SessionStatus.completed;
+    // previous puede ser null: si el tiempo expiró con la app cerrada, el
+    // engine completa la sesión durante la restauración, antes de que el
+    // controller tenga estado previo.
+    final justCompleted = next.session.status == SessionStatus.completed &&
+        previous?.session.status != SessionStatus.completed;
 
     if (justCompleted) {
       _sessionSaved = true;
@@ -106,13 +117,26 @@ class FocusSessionController extends StateNotifier<FocusSessionState?> {
         '$task - $minutes minutes remaining';
   }
 
+  /// Keeps the foreground notification in sync with the live phase (focus,
+  /// break, paused) so the status bar always shows the real remaining time.
+  void _refreshNotification(FocusSessionState sessionState) {
+    final minutes = (sessionState.isBreak
+            ? sessionState.breakRemaining
+            : sessionState.remaining)
+        .inMinutes;
+    final body = sessionState.isPaused
+        ? _notificationRecoveringBody(sessionState.session.task, minutes)
+        : _notificationBody(sessionState.session.task, minutes);
+    _nativeService
+        .updateNotification(_notificationTitle(), body)
+        .catchError((_) {});
+  }
+
   void prepareSession(String task, {int? durationMinutes}) {
     _sessionSaved = false;
     _completing = false;
     _persistedRowId = null;
     _runStore.clear();
-    _totalPausedDuration = Duration.zero;
-    _pauseStartTime = null;
     final session = FocusSession(
       id: DateTime.now().millisecondsSinceEpoch.toString(),
       task: task,
@@ -143,9 +167,6 @@ class FocusSessionController extends StateNotifier<FocusSessionState?> {
     }
 
     _writeRunSnapshot();
-
-    _totalPausedDuration = Duration.zero;  // Reset accumulated paused duration
-    _pauseStartTime = null;
 
     try {
       final blockedApps = _appRepository.getActiveBlockedPackages();
@@ -188,7 +209,13 @@ class FocusSessionController extends StateNotifier<FocusSessionState?> {
   }
 
   Future<void> cancel() async {
-    _engine.cancel();
+    try {
+      _engine.cancel();
+    } on InvalidStateTransition {
+      // The session already reached a terminal state (e.g. it completed
+      // while the user had the abandon sheet open). Cleanup below must run
+      // regardless so no stale snapshot or native blocking survives.
+    }
     _runStore.clear();
     try {
       await _nativeService.stopBlocking();
@@ -197,7 +224,10 @@ class FocusSessionController extends StateNotifier<FocusSessionState?> {
       // Ignore native service errors on cleanup
     }
     try {
-      await _saveSession(SessionStatus.cancelled);
+      final status = _engine.currentState?.session.status;
+      if (status == SessionStatus.cancelled) {
+        await _saveSession(SessionStatus.cancelled);
+      }
     } catch (e) {
       // Ignore session persistence errors so cancellation never crashes the UI
     }
@@ -234,10 +264,14 @@ class FocusSessionController extends StateNotifier<FocusSessionState?> {
     if (engineState == null) return;
 
     final session = engineState.session;
+    // The engine already stores focused-only time (excluding pauses and
+    // breaks) in actualDuration on complete/cancel; reuse it so the score is
+    // computed on the same value that gets persisted.
+    final focusedDuration = Duration(seconds: _engine.actualElapsedSeconds);
     final score = ScoreCalculator.calculateSessionScore(
       completed: finalStatus == SessionStatus.completed,
       cyclesCompleted: session.completedCycles,
-      actualDuration: session.actualDuration,
+      actualDuration: focusedDuration,
       interruptionCount: session.interruptionCount,
       blockedAttemptCount: session.blockedAttemptCount,
     );
@@ -245,7 +279,7 @@ class FocusSessionController extends StateNotifier<FocusSessionState?> {
     final completedSession = session.copyWith(
       endedAt: DateTime.now(),
       status: finalStatus,
-      actualDuration: Duration(seconds: _engine.actualElapsedSeconds),
+      actualDuration: focusedDuration,
       score: score,
     );
 
@@ -256,11 +290,31 @@ class FocusSessionController extends StateNotifier<FocusSessionState?> {
     } else {
       await _sessionRepository.saveSession(completedSession);
     }
+
+    // Ya está en la BD: ahora sí se pueden refrescar streak y estadísticas.
+    _onSessionPersisted?.call();
   }
 
   void onBlockedAppAttempted(String packageName) {
     if (state == null) return;
     _engine.recordBlockedAttempt();
+    _persistBlockedAttempts();
+  }
+
+  /// Persists the blocked-attempt counter immediately so attempts survive a
+  /// process kill instead of only being written when the session ends.
+  Future<void> _persistBlockedAttempts() async {
+    final rowId = _persistedRowId;
+    final engineState = _engine.currentState;
+    if (rowId == null || engineState == null) return;
+    try {
+      await _sessionRepository.updateSession(
+        engineState.session.copyWith(status: SessionStatus.running),
+        rowId: rowId,
+      );
+    } catch (e) {
+      // Best effort: the counter is also saved on session completion.
+    }
   }
 
   int calculateScore() {
@@ -281,9 +335,11 @@ class FocusSessionController extends StateNotifier<FocusSessionState?> {
 
     if (state!.session.isActive) {
       try {
+        // Same rule as startSession/restoreActiveSession: strict sessions
+        // never allow bypassing the block, regardless of the stored setting.
         await _nativeService.startBlocking(
             _appRepository.getActiveBlockedPackages(),
-            allowEmergencyExit: _settings.allowEmergencyExit);
+            allowEmergencyExit: !_isStrictMode && _settings.allowEmergencyExit);
         await _nativeService.startForegroundService(
           _notificationTitle(),
           _notificationRecoveringBody(
@@ -314,6 +370,11 @@ class FocusSessionController extends StateNotifier<FocusSessionState?> {
     } else {
       _engine.restoreSession(session);
     }
+
+    // Si el tiempo expiró mientras la app estaba cerrada, el listener ya
+    // se encarga de guardar la sesión: no reactivar el bloqueo.
+    if (_engine.currentState?.session.isCompleted ?? false) return;
+
     _writeRunSnapshot();
 
     try {
@@ -352,6 +413,7 @@ class FocusSessionController extends StateNotifier<FocusSessionState?> {
       cycle: engineState.currentCycle,
       breakTotal: engineState.isBreak ? engineState.breakTotal : Duration.zero,
       totalPausedDuration: _engine.totalPausedDuration,
+      totalBreakDuration: _engine.completedBreakDuration,
       focusEndAt: !engineState.isBreak && !engineState.isPaused
           ? now.add(engineState.remaining)
           : null,

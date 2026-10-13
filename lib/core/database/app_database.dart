@@ -28,14 +28,6 @@ class AppDatabase extends _$AppDatabase {
   @override
   int get schemaVersion => 1;
 
-  Future<int> insertSession(FocusSessionsCompanion entry) {
-    return into(focusSessions).insert(entry);
-  }
-
-  Future<bool> updateSession(FocusSessionsCompanion entry) {
-    return update(focusSessions).replace(entry);
-  }
-
   Future<FocusSession?> getActiveSession() {
     return (select(focusSessions)
           ..where((t) => t.status.isIn(['running', 'paused', 'preparing']))
@@ -70,17 +62,6 @@ class AppDatabase extends _$AppDatabase {
     );
   }
 
-  Future<List<FocusSession>> getSessionsByDate(DateTime date) {
-    final startOfDay = DateTime(date.year, date.month, date.day);
-    final endOfDay = startOfDay.add(const Duration(days: 1));
-    return (select(focusSessions)
-          ..where((t) =>
-              t.startedAt.isBiggerOrEqualValue(startOfDay) &
-              t.startedAt.isSmallerThanValue(endOfDay))
-          ..orderBy([(t) => OrderingTerm.desc(t.startedAt)]))
-        .get();
-  }
-
   Future<Duration> getTotalFocusTime() async {
     final result = await customSelect(
       'SELECT SUM(actual_seconds) as total FROM focus_sessions WHERE status = ?',
@@ -91,10 +72,12 @@ class AppDatabase extends _$AppDatabase {
   }
 
   Future<int> getCompletedSessionCount() async {
-    return (select(focusSessions)
-          ..where((t) => t.status.equals('completed')))
-        .get()
-        .then((list) => list.length);
+    final count = focusSessions.id.count();
+    final query = selectOnly(focusSessions)
+      ..addColumns([count])
+      ..where(focusSessions.status.equals('completed'));
+    final row = await query.getSingle();
+    return row.read(count) ?? 0;
   }
 
   Future<int> getCurrentStreak() async {
@@ -109,14 +92,24 @@ class AppDatabase extends _$AppDatabase {
 
     int streak = 0;
     final now = DateTime.now();
-    DateTime expectedDate = DateTime(now.year, now.month, now.day);
+    var expectedDate = DateTime(now.year, now.month, now.day);
+
+    // Si hoy aún no hay sesión completada, la racha sigue viva desde ayer
+    // (el usuario todavía tiene el día para mantenerla).
+    if (!dates.contains(expectedDate)) {
+      expectedDate = DateTime(
+          expectedDate.year, expectedDate.month, expectedDate.day - 1);
+    }
 
     for (final date in dates) {
       if (date.isAfter(expectedDate)) {
         continue;
       } else if (date.isAtSameMomentAs(expectedDate)) {
         streak++;
-        expectedDate = date.subtract(const Duration(days: 1));
+        // Calendar arithmetic: subtracting a fixed 24h Duration across a DST
+        // boundary lands on 23:00 of the wrong day and breaks the match.
+        expectedDate = DateTime(
+            expectedDate.year, expectedDate.month, expectedDate.day - 1);
       } else if (date.isBefore(expectedDate)) {
         break;
       }

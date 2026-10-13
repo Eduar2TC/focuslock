@@ -3,12 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
-import '../../../../app/dependencies.dart';
-import '../../../../core/constants/app_constants.dart';
-import '../../../../core/extensions/extensions.dart';
-import '../../../../l10n/app_localizations.dart';
-import '../../../../shared/theme/app_theme.dart';
-import '../../domain/entities/focus_session.dart';
+import 'package:focuslock/app/dependencies.dart';
+import 'package:focuslock/core/constants/app_constants.dart';
+import 'package:focuslock/core/extensions/extensions.dart';
+import 'package:focuslock/core/utils/date_utils.dart';
+import 'package:focuslock/l10n/app_localizations.dart';
+import 'package:focuslock/shared/motion/motion.dart';
+import 'package:focuslock/shared/theme/app_theme.dart';
+import 'package:focuslock/features/focus/domain/entities/focus_session.dart';
 
 class HomePage extends ConsumerWidget {
   const HomePage({super.key});
@@ -19,46 +21,63 @@ class HomePage extends ConsumerWidget {
     final sessionState = ref.watch(focusSessionControllerProvider);
     final dashboardAsync = ref.watch(homeDashboardProvider);
     final currentStreakAsync = ref.watch(currentStreakProvider);
-    final hasActiveSession = sessionState != null && sessionState.session.isActive;
+    final hasActiveSession =
+        sessionState != null && sessionState.session.isActive;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 96),
       children: [
-        _buildHeader(context, l10n),
+        StaggeredEntrance(
+          index: 0,
+          child: _buildHeader(context, l10n),
+        ),
         const SizedBox(height: 20),
-        _buildFocusSummaryCard(
-          context,
-          l10n,
-          dashboardAsync.when(
-            data: (data) => data,
-            loading: () => const HomeDashboardData(
-              todayFocusTime: Duration.zero,
-              todayCompletedCount: 0,
-              bestStreak: 0,
-              weekActivity: [false, false, false, false, false, false, false],
-              recent: [],
-            ),
-            error: (_, __) => const HomeDashboardData(
-              todayFocusTime: Duration.zero,
-              todayCompletedCount: 0,
-              bestStreak: 0,
-              weekActivity: [false, false, false, false, false, false, false],
-              recent: [],
+        StaggeredEntrance(
+          index: 1,
+          child: _buildFocusSummaryCard(
+            context,
+            l10n,
+            dashboardAsync.when(
+              data: (data) => data,
+              loading: () => const HomeDashboardData(
+                todayFocusTime: Duration.zero,
+                todayCompletedCount: 0,
+                bestStreak: 0,
+                weekActivity: [false, false, false, false, false, false, false],
+                recent: [],
+              ),
+              error: (_, __) => const HomeDashboardData(
+                todayFocusTime: Duration.zero,
+                todayCompletedCount: 0,
+                bestStreak: 0,
+                weekActivity: [false, false, false, false, false, false, false],
+                recent: [],
+              ),
             ),
           ),
         ),
         const SizedBox(height: 16),
-        _buildStartOrResumeButton(context, l10n, hasActiveSession),
+        StaggeredEntrance(
+          index: 2,
+          child: _buildStartOrResumeButton(context, l10n, hasActiveSession),
+        ),
         const SizedBox(height: 20),
-        _buildStreakCard(context, l10n, dashboardAsync, currentStreakAsync),
+        StaggeredEntrance(
+          index: 3,
+          child: _buildStreakCard(
+              context, l10n, dashboardAsync, currentStreakAsync),
+        ),
         const SizedBox(height: 28),
-        _buildRecentActivity(
-          context,
-          l10n,
-          dashboardAsync.when(
-            data: (data) => data.recent,
-            loading: () => const [],
-            error: (_, __) => const [],
+        StaggeredEntrance(
+          index: 4,
+          child: _buildRecentActivity(
+            context,
+            l10n,
+            dashboardAsync.when(
+              data: (data) => data.recent,
+              loading: () => const [],
+              error: (_, __) => const [],
+            ),
           ),
         ),
       ],
@@ -141,7 +160,9 @@ class HomePage extends ConsumerWidget {
   ) {
     final goal = AppConstants.dailyFocusGoalMinutes.minutes;
     final goalLabel = goal.formattedShort;
-    final percent = goal.inSeconds == 0 ? 0.0 : (data.todayFocusTime.inSeconds / goal.inSeconds).clamp(0.0, 1.0);
+    final percent = goal.inSeconds == 0
+        ? 0.0
+        : (data.todayFocusTime.inSeconds / goal.inSeconds).clamp(0.0, 1.0);
     final percentLabel = (percent * 100).round();
 
     return Container(
@@ -154,18 +175,15 @@ class HomePage extends ConsumerWidget {
           Positioned(
             right: -48,
             top: -48,
-            child: Container(
+            child: SizedBox(
               width: 192,
               height: 192,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [
-                    AppTheme.primaryContainer.withValues(alpha: 0.12),
-                    AppTheme.primaryContainer.withValues(alpha: 0.0),
-                  ],
-                  radius: 0.8,
-                ),
+              child: BreathingGlow(
+                colors: [
+                  AppTheme.primaryContainer.withValues(alpha: 0.12),
+                  AppTheme.primaryContainer.withValues(alpha: 0.0),
+                ],
+                radius: 0.8,
               ),
             ),
           ),
@@ -253,7 +271,8 @@ class HomePage extends ConsumerWidget {
                           ),
                           const SizedBox(width: 6),
                           Text(
-                            l10n.homeSessionsCompleted(data.todayCompletedCount),
+                            l10n.homeSessionsCompleted(
+                                data.todayCompletedCount),
                             style: const TextStyle(
                               fontFamily: AppTheme.fontFamily,
                               fontSize: 12,
@@ -289,29 +308,38 @@ class HomePage extends ConsumerWidget {
     AppLocalizations l10n,
     bool hasActiveSession,
   ) {
-    final label = hasActiveSession ? l10n.homeResumeSession : l10n.homeStartButton;
-    final icon = hasActiveSession ? Icons.timer_rounded : Icons.play_arrow_rounded;
+    final label =
+        hasActiveSession ? l10n.homeResumeSession : l10n.homeStartButton;
+    final icon =
+        hasActiveSession ? Icons.timer_rounded : Icons.play_arrow_rounded;
 
     return SizedBox(
       width: double.infinity,
       height: 60,
-      child: FilledButton.icon(
-        onPressed: () => hasActiveSession ? context.go('/focus') : context.push('/pre-session'),
-        icon: Icon(icon, size: 24),
-        label: Text(label),
-        style: FilledButton.styleFrom(
-          backgroundColor: AppTheme.primaryContainer,
-          foregroundColor: AppTheme.onPrimaryContainer,
-          elevation: 8,
-          shadowColor: AppTheme.primaryContainer.withValues(alpha: 0.4),
-          shape: const StadiumBorder(),
-          textStyle: const TextStyle(
-            fontFamily: AppTheme.fontFamily,
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
+      child: PressableScale(
+        onTap: () => hasActiveSession
+            ? context.go('/focus')
+            : context.push('/pre-session'),
+        child: FilledButton.icon(
+          onPressed: () => hasActiveSession
+              ? context.go('/focus')
+              : context.push('/pre-session'),
+          icon: Icon(icon, size: 24),
+          label: Text(label),
+          style: FilledButton.styleFrom(
+            backgroundColor: AppTheme.primaryContainer,
+            foregroundColor: AppTheme.onPrimaryContainer,
+            elevation: 8,
+            shadowColor: AppTheme.primaryContainer.withValues(alpha: 0.4),
+            shape: const StadiumBorder(),
+            textStyle: const TextStyle(
+              fontFamily: AppTheme.fontFamily,
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+            ),
+          ).copyWith(
+            elevation: const WidgetStatePropertyAll(8),
           ),
-        ).copyWith(
-          elevation: const WidgetStatePropertyAll(8),
         ),
       ),
     );
@@ -400,10 +428,12 @@ class HomePage extends ConsumerWidget {
                 final isToday = i == 6;
                 final active = week[i];
                 return _WeekDayDot(
-                  label: DateFormat('E', l10n.localeName).format(DateTime.now().subtract(Duration(days: 6 - i))).substring(0, 1),
+                  label: DateFormat('E', l10n.localeName)
+                      .format(DateTime.now().addDays(-(6 - i)))
+                      .substring(0, 1),
                   active: active,
                   isToday: isToday,
-                  showActiveBadge: streak > 0,
+                  showActiveBadge: true,
                 );
               }),
             ),
@@ -424,7 +454,10 @@ class HomePage extends ConsumerWidget {
           children: [
             Text(
               l10n.homeRecentActivity,
-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontSize: 18),
+              style: Theme.of(context)
+                  .textTheme
+                  .headlineSmall
+                  ?.copyWith(fontSize: 18),
             ),
             const Spacer(),
             TextButton(
@@ -450,7 +483,8 @@ class HomePage extends ConsumerWidget {
             ),
             child: Row(
               children: [
-                const Icon(Icons.history, size: 20, color: AppTheme.onSurfaceVariant),
+                const Icon(Icons.history,
+                    size: 20, color: AppTheme.onSurfaceVariant),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
@@ -487,8 +521,10 @@ class _WeekDayDot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fillColor = isToday ? AppTheme.primaryColor : AppTheme.primaryContainer;
-    final fgColor = isToday ? AppTheme.onPrimaryColor : AppTheme.onPrimaryContainer;
+    final fillColor =
+        isToday ? AppTheme.primaryColor : AppTheme.primaryContainer;
+    final fgColor =
+        isToday ? AppTheme.onPrimaryColor : AppTheme.onPrimaryContainer;
 
     return Column(
       children: [
@@ -497,8 +533,11 @@ class _WeekDayDot extends StatelessWidget {
           style: TextStyle(
             fontFamily: AppTheme.fontFamily,
             fontSize: 11,
-            fontWeight: showActiveBadge && isToday ? FontWeight.w700 : FontWeight.w400,
-            color: showActiveBadge && isToday ? AppTheme.primaryColor : AppTheme.onSurfaceVariant,
+            fontWeight:
+                showActiveBadge && isToday ? FontWeight.w700 : FontWeight.w400,
+            color: showActiveBadge && isToday
+                ? AppTheme.primaryColor
+                : AppTheme.onSurfaceVariant,
           ),
         ),
         const SizedBox(height: 4),
@@ -510,7 +549,9 @@ class _WeekDayDot extends StatelessWidget {
             color: showActiveBadge && active ? fillColor : Colors.transparent,
             shape: BoxShape.circle,
             border: Border.all(
-              color: showActiveBadge && active ? fillColor : AppTheme.surfaceContainerHighest,
+              color: showActiveBadge && active
+                  ? fillColor
+                  : AppTheme.surfaceContainerHighest,
               width: 1,
             ),
             boxShadow: showActiveBadge && isToday
@@ -545,8 +586,10 @@ class _RecentActivityItem extends StatelessWidget {
     final completed = session.isCompleted;
     final l10n = AppLocalizations.of(context)!;
     final icon = completed ? Icons.code : Icons.menu_book;
-    final statusLabel = completed ? l10n.homeRecentCompleted : l10n.homeRecentCancelled;
-    final statusColor = completed ? AppTheme.primaryContainer : AppTheme.errorColor;
+    final statusLabel =
+        completed ? l10n.homeRecentCompleted : l10n.homeRecentCancelled;
+    final statusColor =
+        completed ? AppTheme.primaryContainer : AppTheme.errorColor;
 
     return Container(
       padding: const EdgeInsets.all(12),
@@ -567,7 +610,8 @@ class _RecentActivityItem extends StatelessWidget {
             child: Icon(
               icon,
               size: 20,
-              color: completed ? AppTheme.primaryColor : AppTheme.onSurfaceVariant,
+              color:
+                  completed ? AppTheme.primaryColor : AppTheme.onSurfaceVariant,
             ),
           ),
           const SizedBox(width: 12),

@@ -2,11 +2,12 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../../app/dependencies.dart';
-import '../../../../core/extensions/extensions.dart';
-import '../../../../l10n/app_localizations.dart';
-import '../../../../shared/theme/app_theme.dart';
 import 'package:go_router/go_router.dart';
+
+import 'package:focuslock/app/dependencies.dart';
+import 'package:focuslock/core/extensions/extensions.dart';
+import 'package:focuslock/l10n/app_localizations.dart';
+import 'package:focuslock/shared/theme/app_theme.dart';
 
 class BlockedAppPage extends ConsumerStatefulWidget {
   const BlockedAppPage({super.key});
@@ -55,13 +56,15 @@ class _BlockedAppPageState extends ConsumerState<BlockedAppPage> {
     final remaining = state?.remaining ?? Duration.zero;
     final progress = state?.progress ?? 0.0;
     final planned = state?.session.plannedDuration ?? Duration.zero;
-    final isStrict = ref.read(settingsRepositoryProvider).enforcementLevel == 'strict';
-    final allowCancel = isStrict ? false : ref.read(settingsRepositoryProvider).allowCancelSession;
+    final settings = ref.read(settingsRepositoryProvider);
+    final isStrict = settings.enforcementLevel == 'strict';
+    final allowCancel = isStrict ? false : settings.allowCancelSession;
 
     final appName = _blockedAppName(ref, l10n, attemptedPackage);
-
+    // In strict mode the system back button must not dismiss the gate; in
+    // normal mode back returns to the focus timer.
     return PopScope(
-      canPop: isStrict,
+      canPop: !isStrict,
       child: Scaffold(
         backgroundColor: AppTheme.backgroundColor,
         body: SafeArea(
@@ -69,20 +72,39 @@ class _BlockedAppPageState extends ConsumerState<BlockedAppPage> {
             padding: const EdgeInsets.all(20),
             children: [
               const SizedBox(height: 12),
-              const _Emblem(),
-              const SizedBox(height: 20),
-              _buildBadge(l10n),
-              const SizedBox(height: 18),
-              Text(
-                l10n.blockedStayFocused,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.headlineLarge,
-              ),
-              const SizedBox(height: 6),
-              Text(
-                l10n.blockedBreathe,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 14),
+              Column(
+                children: [
+                  // Fixed-size box: the wave animates its own radius internally
+                  // (via CustomPaint) and overflows visually with Clip.none,
+                  // but the space this reserves in the Column never changes,
+                  // so nothing below it ever shifts.
+                  const SizedBox(
+                    width: 130,
+                    height: 130,
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      alignment: Alignment.center,
+                      children: [
+                        RepaintBoundary(child: _WaveAnimation(maxRadius: 230)),
+                        RepaintBoundary(child: _Emblem()),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  _buildBadge(l10n),
+                  const SizedBox(height: 18),
+                  Text(
+                    l10n.blockedStayFocused,
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.headlineLarge,
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    l10n.blockedBreathe,
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 14),
+                  ),
+                ],
               ),
               const SizedBox(height: 24),
               _buildIntentionCard(context, l10n, task, remaining, progress, planned),
@@ -503,6 +525,9 @@ class _BlockedAppPageState extends ConsumerState<BlockedAppPage> {
   }
 }
 
+/// Center emblem: only the outer glow pulses (opacity), so only that piece
+/// is wrapped in AnimatedBuilder. The base circles, icon and orbit dots are
+/// built once and never rebuilt on animation ticks.
 class _Emblem extends StatefulWidget {
   const _Emblem();
 
@@ -512,6 +537,10 @@ class _Emblem extends StatefulWidget {
 
 class _EmblemState extends State<_Emblem> with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
+
+  static final List<Offset> _dotOffsets = [
+    for (final angle in [0.0, 1.2, 2.4, 3.6]) Offset(57 + 52 * math.cos(angle) - 1.5, 57 + 52 * math.sin(angle) - 1.5),
+  ];
 
   @override
   void initState() {
@@ -530,78 +559,187 @@ class _EmblemState extends State<_Emblem> with SingleTickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
+    return SizedBox(
+      width: 130,
+      height: 130,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          AnimatedBuilder(
+            animation: _controller,
+            builder: (context, child) {
+              final t = _controller.value;
+              return Opacity(
+                opacity: 0.35 + (0.3 * (1 - t)),
+                child: child,
+              );
+            },
+            child: Container(
+              width: 136,
+              height: 136,
+              decoration: BoxDecoration(
+                color: AppTheme.primaryContainer.withValues(alpha: 0.25),
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(
+                    color: AppTheme.primaryContainer.withValues(alpha: 0.25),
+                    blurRadius: 24,
+                    offset: const Offset(0, 8),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const _EmblemStatic(),
+          for (final offset in _dotOffsets)
+            Positioned(
+              left: offset.dx,
+              top: offset.dy,
+              child: const _OrbitDot(),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _EmblemStatic extends StatelessWidget {
+  const _EmblemStatic();
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        Container(
+          width: 112,
+          height: 112,
+          decoration: const BoxDecoration(
+            color: AppTheme.surfaceContainerLow,
+            shape: BoxShape.circle,
+            boxShadow: [
+              BoxShadow(
+                color: Color(0x33000000),
+                blurRadius: 24,
+                offset: Offset(0, 8),
+              ),
+            ],
+          ),
+        ),
+        Container(
+          width: 64,
+          height: 64,
+          decoration: BoxDecoration(
+            color: AppTheme.cardColor,
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: AppTheme.primaryColor.withValues(alpha: 0.35),
+              width: 1,
+            ),
+          ),
+          child: const Icon(
+            Icons.lock_rounded,
+            size: 34,
+            color: AppTheme.primaryColor,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _OrbitDot extends StatelessWidget {
+  const _OrbitDot();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 3,
+      height: 3,
+      decoration: BoxDecoration(
+        color: AppTheme.primaryColor.withValues(alpha: 0.7),
+        shape: BoxShape.circle,
+      ),
+    );
+  }
+}
+
+/// Expanding wave ring. Painted directly with CustomPainter instead of an
+/// animated Container/BoxDecoration, so each tick only re-runs paint() —
+/// no widget/element/render-object rebuilding, no new Decoration/Gradient
+/// objects allocated through the widget tree. `maxRadius` controls how far
+/// the ring expands before fading out and looping.
+class _WaveAnimation extends StatefulWidget {
+  const _WaveAnimation({this.maxRadius = 100});
+
+  final double maxRadius;
+
+  @override
+  State<_WaveAnimation> createState() => _WaveAnimationState();
+}
+
+class _WaveAnimationState extends State<_WaveAnimation> with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1500),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: widget.maxRadius * 2,
+      height: widget.maxRadius * 2,
       child: AnimatedBuilder(
         animation: _controller,
-        builder: (context, child) {
-          final t = _controller.value;
-          return SizedBox(
-            width: 130,
-            height: 130,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                Opacity(
-                  opacity: 0.35 + (0.3 * (1 - t)),
-                  child: Container(
-                    width: 136,
-                    height: 136,
-                    decoration: BoxDecoration(
-                      color: AppTheme.primaryContainer.withValues(alpha: 0.25),
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                ),
-                Container(
-                  width: 112,
-                  height: 112,
-                  decoration: const BoxDecoration(
-                    color: AppTheme.surfaceContainerLow,
-                    shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                        color: Color(0x33000000),
-                        blurRadius: 24,
-                        offset: Offset(0, 8),
-                      ),
-                    ],
-                  ),
-                ),
-                Container(
-                  width: 64,
-                  height: 64,
-                  decoration: BoxDecoration(
-                    color: AppTheme.cardColor,
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: AppTheme.primaryColor.withValues(alpha: 0.35),
-                      width: 1,
-                    ),
-                  ),
-                  child: const Icon(
-                    Icons.lock_rounded,
-                    size: 34,
-                    color: AppTheme.primaryColor,
-                  ),
-                ),
-                for (final angle in [0.0, 1.2, 2.4, 3.6])
-                  Positioned(
-                    left: 57 + 52 * math.cos(angle) - 1.5,
-                    top: 57 + 52 * math.sin(angle) - 1.5,
-                    child: Container(
-                      width: 3,
-                      height: 3,
-                      decoration: BoxDecoration(
-                        color: AppTheme.primaryColor.withValues(alpha: 0.7),
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                  ),
-              ],
+        builder: (context, _) {
+          return CustomPaint(
+            size: Size.square(widget.maxRadius * 2),
+            painter: _WavePainter(
+              progress: _controller.value,
+              maxRadius: widget.maxRadius,
             ),
           );
         },
       ),
     );
   }
+}
+
+class _WavePainter extends CustomPainter {
+  _WavePainter({required this.progress, required this.maxRadius});
+
+  final double progress;
+  final double maxRadius;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final radius = progress * maxRadius;
+    if (radius <= 0) return;
+    final center = size.center(Offset.zero);
+    final paint = Paint()
+      ..shader = RadialGradient(
+        colors: [
+          AppTheme.primaryColor.withAlpha(0),
+          AppTheme.primaryColor.withValues(alpha: 0.35 * (1 - progress)),
+          AppTheme.primaryColor.withValues(alpha: 0.15 * (1 - progress)),
+        ],
+        stops: const [0.0, 0.85, 1.0],
+      ).createShader(Rect.fromCircle(center: center, radius: radius));
+    canvas.drawCircle(center, radius, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _WavePainter oldDelegate) => oldDelegate.progress != progress;
 }
