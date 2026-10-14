@@ -133,49 +133,46 @@ class _AppsPageState extends ConsumerState<AppsPage>
 
         if (hasUsage && hasAccessibility) return const SizedBox.shrink();
 
-        return StaggeredEntrance(
-          index: 0,
-          child: Container(
-            margin: const EdgeInsets.all(16),
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: AppTheme.warningColor.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                  color: AppTheme.warningColor.withValues(alpha: 0.3)),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    const Icon(
-                      Icons.warning_amber_rounded,
-                      color: AppTheme.warningColor,
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      l10n.appsPermissionsRequired,
-                      style: Theme.of(context)
-                          .textTheme
-                          .titleSmall
-                          ?.copyWith(color: AppTheme.warningColor),
-                    ),
-                  ],
+        return Container(
+          margin: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: AppTheme.warningColor.withValues(alpha: 0.1),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+                color: AppTheme.warningColor.withValues(alpha: 0.3)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Icon(
+                    Icons.warning_amber_rounded,
+                    color: AppTheme.warningColor,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    l10n.appsPermissionsRequired,
+                    style: Theme.of(context)
+                        .textTheme
+                        .titleSmall
+                        ?.copyWith(color: AppTheme.warningColor),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              if (!hasUsage)
+                TextButton(
+                  onPressed: () => _nativeService.openUsageSettings(),
+                  child: Text(l10n.appsGrantUsageAccess),
                 ),
-                const SizedBox(height: 8),
-                if (!hasUsage)
-                  TextButton(
-                    onPressed: () => _nativeService.openUsageSettings(),
-                    child: Text(l10n.appsGrantUsageAccess),
-                  ),
-                if (!hasAccessibility)
-                  TextButton(
-                    onPressed: () => _nativeService.openAccessibilitySettings(),
-                    child: Text(l10n.appsGrantAccessibilityAccess),
-                  ),
-              ],
-            ),
+              if (!hasAccessibility)
+                TextButton(
+                  onPressed: () => _nativeService.openAccessibilitySettings(),
+                  child: Text(l10n.appsGrantAccessibilityAccess),
+                ),
+            ],
           ),
         );
       },
@@ -185,25 +182,22 @@ class _AppsPageState extends ConsumerState<AppsPage>
   Widget _buildAppsList(AppLocalizations l10n) {
     if (_installedApps.isEmpty) {
       return Center(
-        child: StaggeredEntrance(
-          index: 0,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(
-                Icons.apps,
-                size: 64,
-                color: AppTheme.textSecondaryColor,
-              ),
-              const SizedBox(height: 16),
-              Text(
-                l10n.appsEmptyTitle,
-                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                      color: AppTheme.textSecondaryColor,
-                    ),
-              ),
-            ],
-          ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(
+              Icons.apps,
+              size: 64,
+              color: AppTheme.textSecondaryColor,
+            ),
+            const SizedBox(height: 16),
+            Text(
+              l10n.appsEmptyTitle,
+              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                    color: AppTheme.textSecondaryColor,
+                  ),
+            ),
+          ],
         ),
       );
     }
@@ -212,10 +206,7 @@ class _AppsPageState extends ConsumerState<AppsPage>
       itemCount: _installedApps.length,
       itemBuilder: (context, index) {
         final app = _installedApps[index];
-
-        // El tap lo maneja el propio ListTile, que participa correctamente
-        // en el gesture arena y no compite con el scroll.
-        final tile = ListTile(
+        return ListTile(
           onTap: () => _toggleApp(app),
           title: Text(app.appName),
           subtitle: Text(
@@ -228,12 +219,6 @@ class _AppsPageState extends ConsumerState<AppsPage>
             activeThumbColor: AppTheme.primaryColor,
           ),
         );
-
-        // ListView.builder recicla filas: si todas llevaran animación de
-        // entrada, cada fila que reaparece al hacer scroll se animaría de
-        // nuevo desde invisible. Solo la primera ola entra animada.
-        if (index >= _animatedRows) return tile;
-        return StaggeredEntrance(index: index, child: tile);
       },
     );
   }

@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -7,10 +5,9 @@ import 'package:intl/intl.dart';
 import 'package:focuslock/l10n/app_localizations.dart';
 import 'package:focuslock/shared/theme/app_theme.dart';
 import 'package:focuslock/app/dependencies.dart';
-import 'package:focuslock/features/apps/data/repositories/app_repository.dart';
 import 'package:focuslock/core/constants/app_constants.dart';
 import 'package:focuslock/core/extensions/extensions.dart';
-import 'package:focuslock/shared/motion/motion.dart';
+import 'package:focuslock/core/utils/date_utils.dart';
 
 class StatisticsPage extends ConsumerStatefulWidget {
   const StatisticsPage({super.key});
@@ -30,9 +27,7 @@ class _StatisticsPageState extends ConsumerState<StatisticsPage> {
     return statsAsync.when(
       data: (data) => _buildContent(context, l10n, data),
       loading: () => const Center(
-        child: CircularProgressIndicator(
-          color: AppTheme.primaryColor,
-        ),
+        child: CircularProgressIndicator(color: AppTheme.primaryColor),
       ),
       error: (_, __) => _buildError(context, l10n),
     );
@@ -69,38 +64,20 @@ class _StatisticsPageState extends ConsumerState<StatisticsPage> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 96),
       children: [
-        StaggeredEntrance(
-          index: 0,
-          child: _buildHeader(context, l10n, period),
+        _buildHeader(context, l10n, period),
+        const SizedBox(height: 16),
+        _PeriodSwitcher(
+          period: _period,
+          onChanged: (value) => setState(() => _period = value),
         ),
         const SizedBox(height: 16),
-        StaggeredEntrance(
-          index: 1,
-          child: _PeriodSwitcher(
-            period: _period,
-            onChanged: (value) => setState(() => _period = value),
-          ),
-        ),
+        _buildMetricsGrid(context, l10n, data),
         const SizedBox(height: 16),
-        StaggeredEntrance(
-          index: 2,
-          child: _buildMetricsGrid(context, l10n, data),
-        ),
+        _buildFocusChartCard(context, l10n, data),
         const SizedBox(height: 16),
-        StaggeredEntrance(
-          index: 3,
-          child: _buildFocusChartCard(context, l10n, data),
-        ),
+        _buildInterventionsCard(context, l10n, data),
         const SizedBox(height: 16),
-        StaggeredEntrance(
-          index: 4,
-          child: _buildInterventionsCard(context, l10n, data),
-        ),
-        const SizedBox(height: 16),
-        StaggeredEntrance(
-          index: 5,
-          child: _buildQualityCard(context, l10n, data),
-        ),
+        _buildQualityCard(context, l10n, data),
       ],
     );
   }
@@ -113,22 +90,9 @@ class _StatisticsPageState extends ConsumerState<StatisticsPage> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 96),
       children: [
-        StaggeredEntrance(
-          index: 0,
-          child: _buildHeader(context, l10n, data.week),
-        ),
-        const SizedBox(height: 16),
-        StaggeredEntrance(
-          index: 1,
-          child: _PeriodSwitcher(
-            period: _period,
-            onChanged: (value) => setState(() => _period = value),
-          ),
-        ),
+        _buildHeader(context, l10n, data.week),
         const SizedBox(height: 24),
-        StaggeredEntrance(
-          index: 2,
-          child: Container(
+        Container(
           padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
             color: AppTheme.cardColor,
@@ -167,7 +131,6 @@ class _StatisticsPageState extends ConsumerState<StatisticsPage> {
             ],
           ),
         ),
-        ),
       ],
     );
   }
@@ -177,10 +140,10 @@ class _StatisticsPageState extends ConsumerState<StatisticsPage> {
     AppLocalizations l10n,
     PeriodData period,
   ) {
+    final fmt = DateFormat('MMM d', l10n.localeName);
     final range = period.start == period.end
-        ? DateFormat('MMM d', l10n.localeName).format(period.start)
-        : '${DateFormat('MMM d', l10n.localeName).format(period.start)} – '
-            '${DateFormat('MMM d', l10n.localeName).format(period.end)}';
+        ? fmt.format(period.start)
+        : '${fmt.format(period.start)} – ${fmt.format(period.end)}';
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -189,21 +152,15 @@ class _StatisticsPageState extends ConsumerState<StatisticsPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  Text(
-                    l10n.statsAppbarTitle,
-                    style: const TextStyle(
-                      fontFamily: AppTheme.fontFamily,
-                      fontSize: 20,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -0.2,
-                      color: AppTheme.onSurface,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  const _PulseDot(),
-                ],
+              Text(
+                l10n.statsAppbarTitle,
+                style: const TextStyle(
+                  fontFamily: AppTheme.fontFamily,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.2,
+                  color: AppTheme.onSurface,
+                ),
               ),
               const SizedBox(height: 4),
               Text(
@@ -230,27 +187,15 @@ class _StatisticsPageState extends ConsumerState<StatisticsPage> {
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(
-              child: _buildFocusTimeMetric(l10n, period),
-            ),
+            Expanded(child: _buildFocusTimeMetric(l10n, period)),
             const SizedBox(width: 12),
-            Expanded(
-              child: _buildSessionsMetric(l10n, period),
-            ),
+            Expanded(child: _buildSessionsMetric(l10n, period)),
           ],
         ),
         const SizedBox(height: 12),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: _buildSuccessRateMetric(l10n, period),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _buildStreakMetric(l10n, data, period),
-            ),
-          ],
+        SizedBox(
+          width: double.infinity,
+          child: _buildStreakMetric(l10n, data),
         ),
       ],
     );
@@ -280,18 +225,18 @@ class _StatisticsPageState extends ConsumerState<StatisticsPage> {
             icon: Icons.schedule_rounded,
           ),
           const SizedBox(height: 10),
-          Text(
-            period.focusTime.formattedShort,
-            style: _metricValueStyle,
-          ),
+          Text(period.focusTime.formattedShort, style: _metricValueStyle),
           if (showDelta) ...[
             const SizedBox(height: 4),
             _DeltaRow(text: delta, positive: positive),
           ],
-          const SizedBox(height: 10),
-          _MetricFooter(
-            text: l10n.statsDailyAvg(period.dailyAverage.formattedShort),
-          ),
+          // El promedio diario no significa nada cuando el periodo es un día.
+          if (period.dayCount > 1) ...[
+            const SizedBox(height: 10),
+            _MetricFooter(
+              text: l10n.statsDailyAvg(period.dailyAverage.formattedShort),
+            ),
+          ],
         ],
       ),
     );
@@ -303,6 +248,7 @@ class _StatisticsPageState extends ConsumerState<StatisticsPage> {
   Widget _buildSessionsMetric(AppLocalizations l10n, PeriodData period) {
     final total = period.completed + period.cancelledOrInterrupted;
     final percent = (period.completionRate * 100).round();
+    final cancelled = period.cancelledOrInterrupted;
 
     return _MetricCard(
       child: Column(
@@ -319,21 +265,22 @@ class _StatisticsPageState extends ConsumerState<StatisticsPage> {
               children: [
                 TextSpan(text: '${period.completed}'),
                 TextSpan(
-                  text: ' / $total ',
+                  text: ' / $total',
                   style: const TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w400,
                     color: AppTheme.onSurfaceVariant,
                   ),
                 ),
-                // Removed hardcoded 'done' - use localized pattern instead
               ],
             ),
           ),
           const SizedBox(height: 6),
           Text(
             l10n.statsCompletionRate(percent),
-            style: Theme.of(context).textTheme.bodySmall
+            style: Theme.of(context)
+                .textTheme
+                .bodySmall
                 ?.copyWith(fontWeight: FontWeight.w500),
           ),
           const SizedBox(height: 10),
@@ -343,64 +290,19 @@ class _StatisticsPageState extends ConsumerState<StatisticsPage> {
               value: total == 0 ? 0 : period.completionRate,
               minHeight: 5,
               backgroundColor: AppTheme.cardColor,
-              valueColor: const AlwaysStoppedAnimation(
-                AppTheme.primaryColor,
-              ),
+              valueColor: const AlwaysStoppedAnimation(AppTheme.primaryColor),
             ),
           ),
+          if (cancelled > 0) ...[
+            const SizedBox(height: 10),
+            _MetricFooter(text: l10n.statsPausesUsed(cancelled)),
+          ],
         ],
       ),
     );
   }
 
-  Widget _buildSuccessRateMetric(AppLocalizations l10n, PeriodData period) {
-    final percent = (period.completionRate * 100).round();
-    final pauses = period.cancelledOrInterrupted;
-
-    return _MetricCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _MetricHeader(
-            label: l10n.statsSuccessRateLabel,
-            icon: Icons.verified_outlined,
-          ),
-          const SizedBox(height: 10),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('$percent%', style: _metricValueStyle),
-                    const SizedBox(height: 2),
-                    Text(
-                      l10n.statsSuccessRateSubtitle,
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                  ],
-                ),
-              ),
-              _DonutRing(percent: period.completionRate),
-            ],
-          ),
-          const SizedBox(height: 10),
-          _MetricFooter(
-            text: pauses == 0 ? '' : l10n.statsPausesUsed(pauses),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildStreakMetric(
-    AppLocalizations l10n,
-    StatisticsData data,
-    PeriodData period,
-  ) {
-    final best = data.bestStreak;
-
+  Widget _buildStreakMetric(AppLocalizations l10n, StatisticsData data) {
     return _MetricCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -410,7 +312,6 @@ class _StatisticsPageState extends ConsumerState<StatisticsPage> {
             icon: Icons.local_fire_department_rounded,
             iconColor: AppTheme.tertiaryColor,
             iconTint: AppTheme.tertiaryColor.withValues(alpha: 0.18),
-            glow: true,
           ),
           const SizedBox(height: 10),
           RichText(
@@ -431,38 +332,8 @@ class _StatisticsPageState extends ConsumerState<StatisticsPage> {
           ),
           const SizedBox(height: 4),
           Text(
-            l10n.statsBestStreak(best),
+            l10n.statsBestStreak(data.bestStreak),
             style: Theme.of(context).textTheme.bodySmall,
-          ),
-          const SizedBox(height: 10),
-          Container(
-            padding: const EdgeInsets.only(top: 10),
-            decoration: const BoxDecoration(
-              border: Border(
-                top: BorderSide(
-                  color: AppTheme.outlineVariant,
-                  width: 0.6,
-                ),
-              ),
-            ),
-            child: Row(
-              children: List.generate(7, (i) {
-                final active = data.weekActivity[i];
-                return Expanded(
-                  child: Container(
-                    width: double.infinity,
-                    height: 6,
-                    margin: const EdgeInsets.symmetric(horizontal: 2),
-                    decoration: BoxDecoration(
-                      color: active
-                          ? AppTheme.primaryColor
-                          : AppTheme.surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(9999),
-                    ),
-                  ),
-                );
-              }),
-            ),
           ),
         ],
       ),
@@ -481,19 +352,16 @@ class _StatisticsPageState extends ConsumerState<StatisticsPage> {
     final goalLabel = '${(chartGoal.inMinutes / 60).toStringAsFixed(1)}h';
     final todayValue = data.today.focusTime.formattedShort;
 
-    String totalLabel;
-    if (_period == StatsPeriod.week) {
-      totalLabel = l10n.statsWeeklyTotal(period.focusTime.formattedShort);
-    } else {
-      totalLabel = l10n.statsPeriodTotal(period.focusTime.formattedShort);
-    }
+    final totalLabel = _period == StatsPeriod.week
+        ? l10n.statsWeeklyTotal(period.focusTime.formattedShort)
+        : l10n.statsPeriodTotal(period.focusTime.formattedShort);
 
-    final weekThreshold = switch (_period) {
+    final threshold = switch (_period) {
       StatsPeriod.today => goal * 0.85,
       StatsPeriod.week => goal * 7 * 0.85,
       StatsPeriod.month => goal * 30 * 0.85,
     };
-    final onTrack = period.focusTime >= weekThreshold;
+    final onTrack = period.focusTime >= threshold;
     final periodGoalLabel = switch (_period) {
       StatsPeriod.today => goal.formattedShort,
       StatsPeriod.week => (goal * 7).formattedShort,
@@ -525,8 +393,7 @@ class _StatisticsPageState extends ConsumerState<StatisticsPage> {
               ),
               const SizedBox(width: 8),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
                   color: AppTheme.primaryContainer.withValues(alpha: 0.10),
                   borderRadius: BorderRadius.circular(8),
@@ -538,7 +405,7 @@ class _StatisticsPageState extends ConsumerState<StatisticsPage> {
                   l10n.statsTodayChip(todayValue),
                   style: const TextStyle(
                     fontFamily: AppTheme.fontFamily,
-                    fontSize: 10,
+                    fontSize: 11,
                     fontWeight: FontWeight.w600,
                     color: AppTheme.primaryColor,
                   ),
@@ -583,83 +450,41 @@ class _StatisticsPageState extends ConsumerState<StatisticsPage> {
     );
   }
 
+  /// Fila compacta: el total de intentos de abrir apps bloqueadas.
   Widget _buildInterventionsCard(
     BuildContext context,
     AppLocalizations l10n,
     StatisticsData data,
   ) {
-    final period = data.of(_period);
-    final total = period.blockedAttempts;
-    final apps = data.blockedApps;
+    final total = data.of(_period).blockedAttempts;
 
     return _CardBox(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      l10n.statsInterventionsTitle,
-                      style: Theme.of(context).textTheme.titleSmall,
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      l10n.statsInterventionsSubtitle,
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: AppTheme.cardColor,
-                  borderRadius: BorderRadius.circular(9999),
-                  border: Border.all(
-                    color: AppTheme.outlineVariant.withValues(alpha: 0.5),
-                  ),
-                ),
-                child: Text(
-                  l10n.statsInterventionsTotal(total),
-                  style: const TextStyle(
-                    fontFamily: AppTheme.fontFamily,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: AppTheme.primaryColor,
-                  ),
-                ),
-              ),
-            ],
+          const Icon(
+            Icons.shield_outlined,
+            size: 22,
+            color: AppTheme.primaryColor,
           ),
-          const SizedBox(height: 12),
-          if (apps.isEmpty)
-            Row(
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(
-                  Icons.shield_outlined,
-                  size: 18,
-                  color: AppTheme.onSurfaceVariant,
+                Text(
+                  l10n.statsInterventionsTitle,
+                  style: Theme.of(context).textTheme.titleSmall,
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    l10n.statsBlockedAppsEmpty,
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
+                const SizedBox(height: 2),
+                Text(
+                  l10n.statsInterventionsSubtitle,
+                  style: Theme.of(context).textTheme.bodySmall,
                 ),
               ],
-            )
-          else
-            ...apps.map(
-              (app) => _BlockedAppRow(app: app, l10n: l10n),
             ),
+          ),
+          const SizedBox(width: 12),
+          Text('$total', style: _metricValueStyle),
         ],
       ),
     );
@@ -670,7 +495,7 @@ class _StatisticsPageState extends ConsumerState<StatisticsPage> {
     AppLocalizations l10n,
     StatisticsData data,
   ) {
-    final windowRange = _peekWindow(context, l10n, data);
+    final window = _peakWindow(l10n, data);
     final beforeNoon = (data.beforeNoonRate * 100).round();
 
     return _CardBox(
@@ -705,35 +530,26 @@ class _StatisticsPageState extends ConsumerState<StatisticsPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppTheme.primaryContainer.withValues(
-                          alpha: 0.20,
-                        ),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: Text(
-                        l10n.statsInsightChip,
-                        style: const TextStyle(
-                          fontFamily: AppTheme.fontFamily,
-                          fontSize: 9,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 1.2,
-                          color: AppTheme.primaryColor,
-                        ),
-                      ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: AppTheme.primaryContainer.withValues(alpha: 0.20),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: Text(
+                    l10n.statsInsightChip,
+                    style: const TextStyle(
+                      fontFamily: AppTheme.fontFamily,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 1.2,
+                      color: AppTheme.primaryColor,
                     ),
-                  ],
+                  ),
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  l10n.statsPeakWindow(windowRange.$1, windowRange.$2),
+                  l10n.statsPeakWindow(window.$1, window.$2),
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         fontWeight: FontWeight.w600,
                       ),
@@ -741,10 +557,7 @@ class _StatisticsPageState extends ConsumerState<StatisticsPage> {
                 const SizedBox(height: 4),
                 Text(
                   l10n.statsInsightBody(beforeNoon),
-                  style: Theme.of(context)
-                      .textTheme
-                      .bodySmall
-                      ?.copyWith(height: 1.5),
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(height: 1.5),
                 ),
               ],
             ),
@@ -778,16 +591,9 @@ class _StatisticsPageState extends ConsumerState<StatisticsPage> {
     );
   }
 
-  (String, String) _peekWindow(
-    BuildContext context,
-    AppLocalizations l10n,
-    StatisticsData data,
-  ) {
-    if (data.peakHour < 0) {
-      final morning = DateTime(DateTime.now().year, 1, 1, 9);
-      final late = DateTime(DateTime.now().year, 1, 1, 11);
-      return (morning.timeFormatted(l10n), late.timeFormatted(l10n));
-    }
+  /// Solo se llama con datos reales: la pantalla de contenido exige al menos
+  /// una sesión completada, así que peakHour siempre es válido (>= 0).
+  (String, String) _peakWindow(AppLocalizations l10n, StatisticsData data) {
     final year = DateTime.now().year;
     final start = DateTime(year, 1, 1, data.peakHour);
     final end = DateTime(year, 1, 1, data.peakHour + 1);
@@ -852,7 +658,6 @@ class _MetricHeader extends StatelessWidget {
     required this.icon,
     this.iconColor = AppTheme.primaryColor,
     this.iconTint,
-    this.glow = false,
   });
 
   final String label;
@@ -860,49 +665,21 @@ class _MetricHeader extends StatelessWidget {
   final Color iconColor;
   final Color? iconTint;
 
-  /// Draws a slowly breathing radial glow behind the icon chip, mirroring
-  /// the treatment of the dashboard cards on Home.
-  final bool glow;
-
   @override
   Widget build(BuildContext context) {
     return Row(
       children: [
         Expanded(
-          child: Text(
-            label,
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
+          child: Text(label, style: Theme.of(context).textTheme.bodySmall),
         ),
-        Stack(
-          clipBehavior: Clip.none,
-          children: [
-            if (glow)
-              Positioned(
-                right: -10,
-                top: -10,
-                child: SizedBox(
-                  width: 46,
-                  height: 46,
-                  child: BreathingGlow(
-                    colors: [
-                      iconColor.withValues(alpha: 0.20),
-                      iconColor.withValues(alpha: 0.0),
-                    ],
-                  ),
-                ),
-              ),
-            Container(
-              width: 26,
-              height: 26,
-              decoration: BoxDecoration(
-                color:
-                    iconTint ?? AppTheme.primaryContainer.withValues(alpha: 0.10),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Icon(icon, size: 15, color: iconColor),
-            ),
-          ],
+        Container(
+          width: 26,
+          height: 26,
+          decoration: BoxDecoration(
+            color: iconTint ?? AppTheme.primaryContainer.withValues(alpha: 0.10),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Icon(icon, size: 15, color: iconColor),
         ),
       ],
     );
@@ -924,15 +701,13 @@ class _MetricFooter extends StatelessWidget {
           top: BorderSide(color: AppTheme.outlineVariant, width: 0.6),
         ),
       ),
-      child: text.isEmpty
-          ? const SizedBox.shrink()
-          : Text(
-              text,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    fontSize: 9.5,
-                    letterSpacing: 0.2,
-                  ),
+      child: Text(
+        text,
+        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              fontSize: 11,
+              letterSpacing: 0.2,
             ),
+      ),
     );
   }
 }
@@ -945,67 +720,28 @@ class _DeltaRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final color = positive ? AppTheme.primaryColor : AppTheme.errorColor;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         Icon(
-          positive
-              ? Icons.trending_up_rounded
-              : Icons.trending_down_rounded,
-          size: 13,
-          color: positive ? AppTheme.primaryColor : AppTheme.errorColor,
+          positive ? Icons.trending_up_rounded : Icons.trending_down_rounded,
+          size: 14,
+          color: color,
         ),
         const SizedBox(width: 3),
-        Text(
-          text,
-          style: TextStyle(
-            fontFamily: AppTheme.fontFamily,
-            fontSize: 10.5,
-            fontWeight: FontWeight.w600,
-            color: positive ? AppTheme.primaryColor : AppTheme.errorColor,
+        Flexible(
+          child: Text(
+            text,
+            style: TextStyle(
+              fontFamily: AppTheme.fontFamily,
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: color,
+            ),
           ),
         ),
       ],
-    );
-  }
-}
-
-class _PulseDot extends StatefulWidget {
-  const _PulseDot();
-
-  @override
-  State<_PulseDot> createState() => _PulseDotState();
-}
-
-class _PulseDotState extends State<_PulseDot>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1400),
-  )..repeat(reverse: true);
-  late final Animation<double> _opacity =
-      Tween<double>(begin: 0.5, end: 1.0).animate(
-    CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
-  );
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return FadeTransition(
-      opacity: _opacity,
-      child: Container(
-        width: 8,
-        height: 8,
-        decoration: const BoxDecoration(
-          color: AppTheme.secondaryColor,
-          shape: BoxShape.circle,
-        ),
-      ),
     );
   }
 }
@@ -1062,7 +798,7 @@ class _PeriodSwitcher extends StatelessWidget {
     const labels = _PeriodMeta();
 
     return Container(
-      height: 40,
+      height: 48,
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
         color: AppTheme.surfaceContainerLow,
@@ -1073,22 +809,19 @@ class _PeriodSwitcher extends StatelessWidget {
       ),
       child: Row(
         children: [
-          _buildItem(context, StatsPeriod.today, labels.today(l10n)),
-          _buildItem(context, StatsPeriod.week, labels.week(l10n)),
-          _buildItem(context, StatsPeriod.month, labels.month(l10n)),
+          _buildItem(StatsPeriod.today, labels.today(l10n)),
+          _buildItem(StatsPeriod.week, labels.week(l10n)),
+          _buildItem(StatsPeriod.month, labels.month(l10n)),
         ],
       ),
     );
   }
 
-  Widget _buildItem(
-    BuildContext context,
-    StatsPeriod value,
-    String label,
-  ) {
+  Widget _buildItem(StatsPeriod value, String label) {
     final selected = period == value;
     return Expanded(
       child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
         onTap: () => onChanged(value),
         child: Container(
           height: double.infinity,
@@ -1097,9 +830,7 @@ class _PeriodSwitcher extends StatelessWidget {
             color: selected ? AppTheme.cardColor : Colors.transparent,
             borderRadius: BorderRadius.circular(9),
             border: selected
-                ? Border.all(
-                    color: AppTheme.primaryColor.withValues(alpha: 0.25),
-                  )
+                ? Border.all(color: AppTheme.primaryColor.withValues(alpha: 0.25))
                 : null,
           ),
           child: Text(
@@ -1108,9 +839,7 @@ class _PeriodSwitcher extends StatelessWidget {
               fontFamily: AppTheme.fontFamily,
               fontSize: 12,
               fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-              color: selected
-                  ? AppTheme.primaryColor
-                  : AppTheme.onSurfaceVariant,
+              color: selected ? AppTheme.primaryColor : AppTheme.onSurfaceVariant,
             ),
           ),
         ),
@@ -1127,67 +856,6 @@ class _PeriodMeta {
   String month(AppLocalizations l10n) => l10n.statsPeriodMonth;
 }
 
-class _DonutRing extends StatelessWidget {
-  const _DonutRing({required this.percent});
-
-  final double percent;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 34,
-      height: 34,
-      child: CustomPaint(
-        painter: _DonutPainter(
-          progress: percent.clamp(0.0, 1.0),
-          background: AppTheme.cardColor,
-          foreground: AppTheme.primaryColor,
-        ),
-      ),
-    );
-  }
-}
-
-class _DonutPainter extends CustomPainter {
-  const _DonutPainter({
-    required this.progress,
-    required this.background,
-    required this.foreground,
-  });
-
-  final double progress;
-  final Color background;
-  final Color foreground;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-    final radius = math.min(size.width, size.height) / 2 - 1.5;
-    final stroke = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3.5
-      ..strokeCap = StrokeCap.round;
-
-    stroke.color = background;
-    canvas.drawCircle(center, radius, stroke);
-
-    stroke.color = foreground;
-    canvas.drawArc(
-      Rect.fromCircle(center: center, radius: radius),
-      -math.pi / 2,
-      math.pi * 2 * progress,
-      false,
-      stroke,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_DonutPainter oldDelegate) =>
-      oldDelegate.progress != progress ||
-      oldDelegate.foreground != foreground ||
-      oldDelegate.background != background;
-}
-
 class _BarChart extends StatelessWidget {
   const _BarChart({
     required this.period,
@@ -1199,7 +867,12 @@ class _BarChart extends StatelessWidget {
   final Duration goal;
   final String goalLabel;
 
-  static const double _chartHeight = 168;
+  static const double _chartHeight = 176;
+
+  /// Espacio reservado bajo las barras: separación (8) + etiqueta del eje X.
+  static const double _xLabelBlock = 22;
+
+  static const double _maxBarHeight = 128;
 
   @override
   Widget build(BuildContext context) {
@@ -1207,13 +880,14 @@ class _BarChart extends StatelessWidget {
       Duration.zero,
       (max, b) => b.value > max ? b.value : max,
     );
-    final maxValue = _maxOf(
-      goal * 2,
-      maxBar * 1.15,
-    );
+    final maxValue = _maxOf(goal * 2, maxBar * 1.15);
 
-    const maxBarHeight = _chartHeight - 40;
-    final guidelineTop = 4 + maxBarHeight * (1 - goal.inSeconds / maxValue.inSeconds);
+    // La línea de meta debe quedar a la altura real de una barra igual a la
+    // meta: línea base de las barras menos su altura proporcional. El -7
+    // centra la fila (línea + texto) sobre ese punto.
+    final ratio = goal.inSeconds / maxValue.inSeconds;
+    final baseline = _chartHeight - _xLabelBlock;
+    final guidelineTop = baseline - _maxBarHeight * ratio - 7;
 
     return SizedBox(
       height: _chartHeight,
@@ -1231,7 +905,7 @@ class _BarChart extends StatelessWidget {
                   goalLabel,
                   style: const TextStyle(
                     fontFamily: AppTheme.fontFamily,
-                    fontSize: 9,
+                    fontSize: 11,
                     color: AppTheme.outlineColor,
                     fontFeatures: [FontFeature.tabularFigures()],
                   ),
@@ -1244,9 +918,7 @@ class _BarChart extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 for (final bar in period.bars)
-                  Expanded(
-                    child: _buildBar(context, bar, maxValue, maxBarHeight),
-                  ),
+                  Expanded(child: _buildBar(context, bar, maxValue)),
               ],
             ),
           ),
@@ -1255,16 +927,11 @@ class _BarChart extends StatelessWidget {
     );
   }
 
-  Widget _buildBar(
-    BuildContext context,
-    StatsBar bar,
-    Duration maxValue,
-    double maxBarHeight,
-  ) {
+  Widget _buildBar(BuildContext context, StatsBar bar, Duration maxValue) {
     final barHeight = bar.value == Duration.zero
         ? 6.0
-        : (bar.value.inSeconds / maxValue.inSeconds * maxBarHeight)
-            .clamp(6.0, maxBarHeight)
+        : (bar.value.inSeconds / maxValue.inSeconds * _maxBarHeight)
+            .clamp(6.0, _maxBarHeight)
             .toDouble();
 
     return Column(
@@ -1274,7 +941,7 @@ class _BarChart extends StatelessWidget {
           _barLabel(bar.value),
           style: TextStyle(
             fontFamily: AppTheme.fontFamily,
-            fontSize: 9,
+            fontSize: 11,
             height: 1.2,
             color: bar.highlighted
                 ? AppTheme.primaryColor
@@ -1293,9 +960,7 @@ class _BarChart extends StatelessWidget {
             color: bar.highlighted
                 ? AppTheme.primaryColor
                 : AppTheme.surfaceContainerHighest,
-            borderRadius: const BorderRadius.vertical(
-              top: Radius.circular(6),
-            ),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
             border: bar.value == Duration.zero
                 ? Border.all(
                     color: AppTheme.outlineVariant.withValues(alpha: 0.4),
@@ -1314,9 +979,11 @@ class _BarChart extends StatelessWidget {
         const SizedBox(height: 8),
         Text(
           _dayLabel(context, bar),
+          maxLines: 1,
+          overflow: TextOverflow.clip,
           style: TextStyle(
             fontFamily: AppTheme.fontFamily,
-            fontSize: 10,
+            fontSize: 11,
             fontWeight: bar.highlighted ? FontWeight.w700 : FontWeight.w500,
             color: bar.highlighted
                 ? AppTheme.primaryColor
@@ -1336,14 +1003,12 @@ class _BarChart extends StatelessWidget {
   }
 
   String _dayLabel(BuildContext context, StatsBar bar) {
-    if (period.bars.length == 5) {
-      final index = period.bars.indexOf(bar);
-      return 'W${index + 1}';
-    }
     final l10n = AppLocalizations.of(context)!;
-    return DateFormat('E', l10n.localeName)
-        .format(bar.date)
-        .substring(0, 1);
+    // Vista mensual: 5 cubetas de 6 días, etiquetadas con su fecha de inicio.
+    if (period.bars.length == 5) {
+      return DateFormat('MMM d', l10n.localeName).format(bar.date);
+    }
+    return DateFormat('E', l10n.localeName).format(bar.date).substring(0, 1);
   }
 
   static Duration _maxOf(Duration a, Duration b) => a > b ? a : b;
@@ -1388,77 +1053,6 @@ class _DashedLinePainter extends CustomPainter {
       oldDelegate.color != color;
 }
 
-class _BlockedAppRow extends StatelessWidget {
-  const _BlockedAppRow({required this.app, required this.l10n});
-
-  final BlockedApp app;
-  final AppLocalizations l10n;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: AppTheme.cardColor,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: AppTheme.outlineVariant.withValues(alpha: 0.3),
-        ),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 26,
-            height: 26,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: AppTheme.surfaceContainerHigh,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Text(
-              app.appName.isNotEmpty ? app.appName[0].toUpperCase() : '•',
-              style: const TextStyle(
-                fontFamily: AppTheme.fontFamily,
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: AppTheme.primaryColor,
-              ),
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              app.appName,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-            ),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-            decoration: BoxDecoration(
-              color: AppTheme.primaryContainer.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(9999),
-            ),
-            child: Text(
-              l10n.statsAppBlocking,
-              style: const TextStyle(
-                fontFamily: AppTheme.fontFamily,
-                fontSize: 10,
-                fontWeight: FontWeight.w600,
-                color: AppTheme.primaryColor,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _ConsistencyMatrix extends StatelessWidget {
   const _ConsistencyMatrix({required this.activity});
 
@@ -1471,12 +1065,11 @@ class _ConsistencyMatrix extends StatelessWidget {
 
     return Row(
       children: List.generate(7, (i) {
-        final date = today.subtract(Duration(days: 6 - i));
+        final date = today.addDays(-(6 - i));
         final active = activity[i];
         final isToday = i == 6;
-        final dayLetter = DateFormat('E', l10n.localeName)
-            .format(date)
-            .substring(0, 1);
+        final dayLetter =
+            DateFormat('E', l10n.localeName).format(date).substring(0, 1);
 
         return Expanded(
           child: Column(
@@ -1484,6 +1077,7 @@ class _ConsistencyMatrix extends StatelessWidget {
               AspectRatio(
                 aspectRatio: 1,
                 child: Container(
+                  margin: const EdgeInsets.symmetric(horizontal: 2),
                   decoration: BoxDecoration(
                     color: active
                         ? (isToday
@@ -1512,11 +1106,13 @@ class _ConsistencyMatrix extends StatelessWidget {
                 dayLetter,
                 style: TextStyle(
                   fontFamily: AppTheme.fontFamily,
-                  fontSize: 9,
+                  fontSize: 11,
                   fontWeight: isToday ? FontWeight.w700 : FontWeight.w500,
                   color: isToday
                       ? AppTheme.primaryColor
-                      : (active ? AppTheme.onSurfaceVariant : AppTheme.outlineColor),
+                      : (active
+                          ? AppTheme.onSurfaceVariant
+                          : AppTheme.outlineColor),
                 ),
               ),
             ],

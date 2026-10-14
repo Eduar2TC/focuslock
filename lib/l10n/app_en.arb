@@ -478,7 +478,7 @@
   "@statsSuccessRateSubtitle": {
     "description": "Subtitle of the success rate metric"
   },
-  "statsPausesUsed": "{count, plural, =1{{count} pause override used} other{{count} pause overrides used}}",
+  "statsPausesUsed": "{count, plural, =1{{count} cancelled session} other{{count} cancelled sessions}}",
   "@statsPausesUsed": {
     "description": "Number of pause overrides used",
     "placeholders": {
@@ -751,7 +751,7 @@
   "@homeCalmMind": {
     "description": "Header chip label"
   },
-  "homeScheduleReady": "Your scheduled deep session is ready.",
+  "homeScheduleReady": "Ready for your next focus session.",
   "@homeScheduleReady": {
     "description": "Subtitle under the greeting"
   },
@@ -881,7 +881,7 @@
   "@modeStandard": {
     "description": "Standard enforcement mode name"
   },
-  "modeStandardDescription": "Leave when you need to without penalty. Keeps track of intentional exits.",
+  "modeStandardDescription": "You can end the session early if you need to. Early exits are saved as cancelled.",
   "@modeStandardDescription": {
     "description": "Standard enforcement mode description"
   },
@@ -889,8 +889,8 @@
   "@modeStrict": {
     "description": "Strict enforcement mode name"
   },
-  "modeStrictDescription": "Leaving counts as an interruption. Emergency unlock requires a 60-second cooldown wait.",
-  "@modeStrictDescription": {
+  "modeStrictDescription": "No cancel button and no bypass. The session runs until the end.",
+ "@modeStrictDescription": {
     "description": "Strict enforcement mode description"
   },
   "modeRecommended": "Recommended",
@@ -952,7 +952,7 @@
   "@focusSheetTitle": {
     "description": "End session confirmation sheet title"
   },
-  "focusSheetBody": "Your current streak will reset for today.",
+  "focusSheetBody": "This session will be saved as cancelled and won't count toward your streak.",
   "@focusSheetBody": {
     "description": "End session confirmation sheet body"
   },
@@ -1022,8 +1022,8 @@
   "@blockedStrictActive": {
     "description": "Strict mode warning title"
   },
-  "blockedStrictWarning": "Leaving this session early will be permanently logged as an interruption on your weekly streak.",
-  "@blockedStrictWarning": {
+  "blockedStrictWarning": "Strict mode is on: this session can't be ended early. Head back to your timer.",
+   "@blockedStrictWarning": {
     "description": "Strict mode warning body"
   },
   "blockedReturnToFocus": "Return to focus",
@@ -1053,5 +1053,13 @@
   "blockedQuitSession": "Quit session",
   "@blockedQuitSession": {
     "description": "Abandon session sheet secondary action"
+  },
+  "presessionSessionTotal": "{cycles, plural, =1{1 cycle of {min} min} other{{cycles} cycles of {min} min}}",
+  "@presessionSessionTotal": {
+    "description": "Total structure of the session shown above the start button",
+    "placeholders": {
+      "cycles": {"type": "int"},
+      "min": {"type": "int"}
+    }
   }
 }

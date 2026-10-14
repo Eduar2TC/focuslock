@@ -749,7 +749,7 @@ abstract class AppLocalizations {
   /// Number of pause overrides used
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{{count} pause override used} other{{count} pause overrides used}}'**
+  /// **'{count, plural, =1{{count} cancelled session} other{{count} cancelled sessions}}'**
   String statsPausesUsed(int count);
 
   /// Days unit
@@ -1073,7 +1073,7 @@ abstract class AppLocalizations {
   /// Subtitle under the greeting
   ///
   /// In en, this message translates to:
-  /// **'Your scheduled deep session is ready.'**
+  /// **'Ready for your next focus session.'**
   String get homeScheduleReady;
 
   /// Number of completed sessions today
@@ -1235,7 +1235,7 @@ abstract class AppLocalizations {
   /// Standard enforcement mode description
   ///
   /// In en, this message translates to:
-  /// **'Leave when you need to without penalty. Keeps track of intentional exits.'**
+  /// **'You can end the session early if you need to. Early exits are saved as cancelled.'**
   String get modeStandardDescription;
 
   /// Strict enforcement mode name
@@ -1247,7 +1247,7 @@ abstract class AppLocalizations {
   /// Strict enforcement mode description
   ///
   /// In en, this message translates to:
-  /// **'Leaving counts as an interruption. Emergency unlock requires a 60-second cooldown wait.'**
+  /// **'No cancel button and no bypass. The session runs until the end.'**
   String get modeStrictDescription;
 
   /// Recommended mode badge
@@ -1331,7 +1331,7 @@ abstract class AppLocalizations {
   /// End session confirmation sheet body
   ///
   /// In en, this message translates to:
-  /// **'Your current streak will reset for today.'**
+  /// **'This session will be saved as cancelled and won\'t count toward your streak.'**
   String get focusSheetBody;
 
   /// Button to cancel the session and unlock the phone
@@ -1421,7 +1421,7 @@ abstract class AppLocalizations {
   /// Strict mode warning body
   ///
   /// In en, this message translates to:
-  /// **'Leaving this session early will be permanently logged as an interruption on your weekly streak.'**
+  /// **'Strict mode is on: this session can\'t be ended early. Head back to your timer.'**
   String get blockedStrictWarning;
 
   /// Primary action on blocked app page
@@ -1465,6 +1465,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Quit session'**
   String get blockedQuitSession;
+
+  /// Total structure of the session shown above the start button
+  ///
+  /// In en, this message translates to:
+  /// **'{cycles, plural, =1{1 cycle of {min} min} other{{cycles} cycles of {min} min}}'**
+  String presessionSessionTotal(int cycles, int min);
 }
 
 class _AppLocalizationsDelegate

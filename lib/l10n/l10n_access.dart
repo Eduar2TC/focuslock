@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'app_localizations.dart';
+import 'package:focuslock/l10n/app_localizations.dart';
 
 /// Holds the currently active [AppLocalizations] instance so background
 /// services (e.g. foreground session notifications) can resolve localized

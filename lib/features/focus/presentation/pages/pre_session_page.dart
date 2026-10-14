@@ -22,26 +22,12 @@ class _PreSessionPageState extends ConsumerState<PreSessionPage> {
   late int _selectedDuration;
   late String _selectedMode;
 
-  int get _selectedModeDuration => _selectedDuration;
-
-  bool _prefilled = false;
-
   @override
   void initState() {
     super.initState();
     final settings = ref.read(settingsRepositoryProvider);
     _selectedDuration = settings.focusDuration;
     _selectedMode = settings.enforcementLevel == 'strict' ? 'strict' : 'normal';
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (!_prefilled) {
-      _prefilled = true;
-      _taskController.text =
-          AppLocalizations.of(context)!.presessionTaskDefault;
-    }
   }
 
   @override
@@ -70,143 +56,45 @@ class _PreSessionPageState extends ConsumerState<PreSessionPage> {
     return Scaffold(
       backgroundColor: AppTheme.backgroundColor,
       body: SafeArea(
+        bottom: false,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 40),
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
           children: [
-            StaggeredEntrance(
-              index: 0,
-              child: _buildSetupHeader(l10n),
-            ),
-            const SizedBox(height: 20),
-            StaggeredEntrance(
-              index: 1,
-              child: _buildTaskInput(l10n),
-            ),
+            _buildHeader(l10n),
             const SizedBox(height: 24),
-            StaggeredEntrance(
-              index: 2,
-              child: _buildDurationSelector(l10n),
-            ),
+            _buildTaskInput(l10n),
             const SizedBox(height: 24),
-            StaggeredEntrance(
-              index: 3,
-              child: _buildBlockedAppsSection(l10n),
-            ),
+            _buildDurationSelector(l10n),
             const SizedBox(height: 24),
-            StaggeredEntrance(
-              index: 4,
-              child: _buildEnforcementMode(l10n),
-            ),
-            const SizedBox(height: 28),
-            StaggeredEntrance(
-              index: 5,
-              child: _buildStartButton(l10n),
-            ),
-            const SizedBox(height: 16),
-            StaggeredEntrance(
-              index: 6,
-              child: _buildFaceDownTip(l10n),
-            ),
+            _buildBlockedAppsSection(l10n),
+            const SizedBox(height: 24),
+            _buildEnforcementMode(l10n),
           ],
+        ),
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+          child: _buildStartBar(l10n),
         ),
       ),
     );
   }
 
-  Widget _buildSetupHeader(AppLocalizations l10n) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppTheme.cardColor,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Stack(
-        children: [
-          Positioned(
-            right: -40,
-            top: -40,
-            child: SizedBox(
-              width: 144,
-              height: 144,
-              child: BreathingGlow(
-                colors: [
-                  AppTheme.primaryColor.withValues(alpha: 0.1),
-                  AppTheme.primaryColor.withValues(alpha: 0.05),
-                  AppTheme.primaryColor.withValues(alpha: 0.0),
-                ],
-                radius: 1.0,
-                stops: const [0, 0.5, 1],
-              ),
-            ),
-          ),
-          Container(
-            padding: const EdgeInsets.all(20),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: AppTheme.primaryColor.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(9999),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(Icons.verified_user,
-                                size: 14, color: AppTheme.primaryColor),
-                            const SizedBox(width: 6),
-                            Text(
-                              l10n.presessionSetupChip,
-                              style: const TextStyle(
-                                fontFamily: AppTheme.fontFamily,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 1,
-                                color: AppTheme.primaryColor,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        l10n.presessionReadyTitle,
-                        style: Theme.of(context).textTheme.headlineMedium,
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        l10n.presessionReadySubtitle,
-                        style: Theme.of(context)
-                            .textTheme
-                            .bodySmall
-                            ?.copyWith(fontSize: 14),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 12),
-                const SizedBox(
-                  width: 48,
-                  height: 48,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: AppTheme.surfaceContainerHighest,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(Icons.lock_clock,
-                        size: 26, color: AppTheme.primaryColor),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+  Widget _buildHeader(AppLocalizations l10n) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          l10n.presessionReadyTitle,
+          style: Theme.of(context).textTheme.headlineMedium,
+        ),
+        const SizedBox(height: 4),
+        Text(
+          l10n.presessionReadySubtitle,
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 14),
+        ),
+      ],
     );
   }
 
@@ -214,28 +102,9 @@ class _PreSessionPageState extends ConsumerState<PreSessionPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                l10n.presessionTaskLabel,
-                style: Theme.of(context)
-                    .textTheme
-                    .titleMedium
-                    ?.copyWith(fontSize: 15),
-              ),
-            ),
-            Text(
-              l10n.presessionRequired,
-              style: const TextStyle(
-                fontFamily: AppTheme.fontFamily,
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 1,
-                color: AppTheme.primaryColor,
-              ),
-            ),
-          ],
+        Text(
+          l10n.presessionTaskLabel,
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(fontSize: 15),
         ),
         const SizedBox(height: 10),
         Container(
@@ -246,31 +115,35 @@ class _PreSessionPageState extends ConsumerState<PreSessionPage> {
           child: Row(
             children: [
               const SizedBox(width: 14),
-              const Icon(Icons.edit_note,
-                  size: 22, color: AppTheme.primaryColor),
+              const Icon(Icons.edit_note, size: 22, color: AppTheme.primaryColor),
               const SizedBox(width: 12),
               Expanded(
                 child: TextField(
                   controller: _taskController,
-                  style:
-                      const TextStyle(fontSize: 16, color: AppTheme.onSurface),
+                  style: const TextStyle(fontSize: 16, color: AppTheme.onSurface),
                   decoration: InputDecoration(
                     border: InputBorder.none,
                     enabledBorder: InputBorder.none,
                     focusedBorder: InputBorder.none,
                     hintText: l10n.presessionTaskHint,
-                    hintStyle:
-                        const TextStyle(color: AppTheme.onSurfaceVariant),
+                    hintStyle: const TextStyle(color: AppTheme.onSurfaceVariant),
                     contentPadding: const EdgeInsets.symmetric(vertical: 15),
                   ),
                   textCapitalization: TextCapitalization.sentences,
+                  textInputAction: TextInputAction.done,
                 ),
               ),
-              IconButton(
-                onPressed: _taskController.clear,
-                icon: const Icon(Icons.close,
-                    size: 18, color: AppTheme.onSurfaceVariant),
-                tooltip: l10n.commonClear,
+              ValueListenableBuilder<TextEditingValue>(
+                valueListenable: _taskController,
+                builder: (context, value, _) {
+                  if (value.text.isEmpty) return const SizedBox(width: 14);
+                  return IconButton(
+                    onPressed: _taskController.clear,
+                    icon: const Icon(Icons.close,
+                        size: 18, color: AppTheme.onSurfaceVariant),
+                    tooltip: l10n.commonClear,
+                  );
+                },
               ),
             ],
           ),
@@ -288,17 +161,14 @@ class _PreSessionPageState extends ConsumerState<PreSessionPage> {
             Expanded(
               child: Text(
                 l10n.presessionDurationLabel,
-                style: Theme.of(context)
-                    .textTheme
-                    .titleMedium
-                    ?.copyWith(fontSize: 15),
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(fontSize: 15),
               ),
             ),
             TextButton(
               onPressed: () => _showCustomDurationSheet(l10n),
               style: TextButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                minimumSize: const Size(0, 32),
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                minimumSize: const Size(0, 40),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -311,7 +181,7 @@ class _PreSessionPageState extends ConsumerState<PreSessionPage> {
             ),
           ],
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
         Row(
           children: _durationOptions.map((minutes) {
             final isSelected = _selectedDuration == minutes;
@@ -336,8 +206,7 @@ class _PreSessionPageState extends ConsumerState<PreSessionPage> {
                         style: TextStyle(
                           fontFamily: AppTheme.fontFamily,
                           fontSize: 20,
-                          fontWeight:
-                              isSelected ? FontWeight.w700 : FontWeight.w600,
+                          fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
                           color: isSelected
                               ? AppTheme.onPrimaryContainer
                               : AppTheme.onSurfaceVariant,
@@ -374,7 +243,8 @@ class _PreSessionPageState extends ConsumerState<PreSessionPage> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (sheetContext) => const _CustomDurationSheet(),
+      builder: (sheetContext) =>
+          _CustomDurationSheet(initialMinutes: _selectedDuration),
     );
     if (minutes != null && mounted) {
       setState(() => _selectedDuration = minutes);
@@ -396,15 +266,11 @@ class _PreSessionPageState extends ConsumerState<PreSessionPage> {
                 children: [
                   Text(
                     l10n.presessionAppsToBlock,
-                    style: Theme.of(context)
-                        .textTheme
-                        .titleMedium
-                        ?.copyWith(fontSize: 15),
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(fontSize: 15),
                   ),
                   const SizedBox(width: 8),
                   Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     decoration: BoxDecoration(
                       color: AppTheme.surfaceContainerHighest,
                       borderRadius: BorderRadius.circular(9999),
@@ -425,8 +291,8 @@ class _PreSessionPageState extends ConsumerState<PreSessionPage> {
             TextButton.icon(
               onPressed: () => context.push('/apps'),
               style: TextButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                minimumSize: const Size(0, 32),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                minimumSize: const Size(0, 40),
               ),
               icon: const Icon(Icons.edit, size: 15),
               label: Text(l10n.presessionManage),
@@ -443,8 +309,7 @@ class _PreSessionPageState extends ConsumerState<PreSessionPage> {
             ),
             child: Text(
               l10n.presessionNoBlockedApps,
-              style:
-                  Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 13),
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 13),
             ),
           )
         else
@@ -457,8 +322,7 @@ class _PreSessionPageState extends ConsumerState<PreSessionPage> {
                 PressableScale(
                   onTap: () => context.push('/apps'),
                   child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                     decoration: BoxDecoration(
                       color: AppTheme.cardColor,
                       borderRadius: BorderRadius.circular(9999),
@@ -487,8 +351,7 @@ class _PreSessionPageState extends ConsumerState<PreSessionPage> {
           padding: const EdgeInsets.symmetric(horizontal: 4),
           child: Text(
             l10n.presessionEnforcementMode,
-            style:
-                Theme.of(context).textTheme.titleMedium?.copyWith(fontSize: 15),
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(fontSize: 15),
           ),
         ),
         const SizedBox(height: 12),
@@ -521,47 +384,56 @@ class _PreSessionPageState extends ConsumerState<PreSessionPage> {
     ref.read(settingsRepositoryProvider).setEnforcementLevel(mode);
   }
 
-  Widget _buildStartButton(AppLocalizations l10n) {
-    return SizedBox(
-      width: double.infinity,
-      height: 56,
-      child: PressableScale(
-        onTap: _startSession,
-        child: FilledButton.icon(
-          onPressed: _startSession,
-          icon:
-              const Icon(Icons.bolt, size: 22, color: AppTheme.onPrimaryColor),
-          label: Text(l10n.presessionStartWithDuration(_selectedModeDuration)),
-          style: FilledButton.styleFrom(
-            backgroundColor: AppTheme.primaryColor,
-            foregroundColor: AppTheme.onPrimaryColor,
-            shape: const StadiumBorder(),
-            shadowColor: AppTheme.primaryColor.withValues(alpha: 0.25),
-          ).copyWith(
-            elevation: const WidgetStatePropertyAll(6),
-          ),
+  /// Total real de la sesión (ciclos × minutos) y botón de inicio, fijos
+  /// abajo. El botón se habilita solo cuando hay una tarea escrita.
+  Widget _buildStartBar(AppLocalizations l10n) {
+    final cycles = ref.read(settingsRepositoryProvider).cycles;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          l10n.presessionSessionTotal(cycles, _selectedDuration),
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 13),
         ),
-      ),
+        const SizedBox(height: 8),
+        ValueListenableBuilder<TextEditingValue>(
+          valueListenable: _taskController,
+          builder: (context, value, _) {
+            final canStart = value.text.trim().isNotEmpty;
+            return SizedBox(
+              width: double.infinity,
+              height: 56,
+              child: PressableScale(
+                enabled: canStart,
+                onTap: canStart ? _startSession : null,
+                child: FilledButton.icon(
+                  onPressed: canStart ? _startSession : null,
+                  icon: const Icon(Icons.bolt, size: 22),
+                  label: Text(l10n.presessionStartButton),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppTheme.primaryColor,
+                    foregroundColor: AppTheme.onPrimaryColor,
+                    shape: const StadiumBorder(),
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ],
     );
   }
 
   void _startSession() async {
     final task = _taskController.text.trim();
-    if (task.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-            content:
-                Text(AppLocalizations.of(context)!.presessionErrorEmptyTask)),
-      );
-      return;
-    }
+    if (task.isEmpty) return;
 
     if (_selectedMode == 'strict') {
       if (_enabledBlockedApps.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content:
-                Text(AppLocalizations.of(context)!.presessionErrorRequiresApps),
+            content: Text(AppLocalizations.of(context)!.presessionErrorRequiresApps),
           ),
         );
         return;
@@ -591,39 +463,12 @@ class _PreSessionPageState extends ConsumerState<PreSessionPage> {
   /// instead of silently skipping the blocked-app gate.
   Future<bool> _hasBlockingPermissions() async {
     try {
-      final result =
-          await ref.read(nativeFocusServiceProvider).hasRequiredPermissions();
-      return (result['accessibility'] ?? false) &&
-          (result['usageStats'] ?? false);
+      final result = await ref.read(nativeFocusServiceProvider).hasRequiredPermissions();
+      return (result['accessibility'] ?? false) && (result['usageStats'] ?? false);
     } catch (_) {
       // Non-Android environment (tests/desktop): do not block the flow.
       return true;
     }
-  }
-
-  Widget _buildFaceDownTip(AppLocalizations l10n) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const Icon(Icons.screen_rotation_alt,
-              size: 16, color: AppTheme.primaryColor),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              l10n.presessionFaceDownTip,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontFamily: AppTheme.fontFamily,
-                fontSize: 12,
-                color: AppTheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
   }
 }
 
@@ -659,8 +504,7 @@ class _ModeCard extends StatelessWidget {
               : AppTheme.surfaceContainerHigh,
           borderRadius: BorderRadius.circular(12),
           border: selected
-              ? Border.all(
-                  color: AppTheme.primaryColor.withValues(alpha: 0.4), width: 1)
+              ? Border.all(color: AppTheme.primaryColor.withValues(alpha: 0.4), width: 1)
               : null,
         ),
         child: Row(
@@ -679,8 +523,7 @@ class _ModeCard extends StatelessWidget {
                   shape: BoxShape.circle,
                 ),
                 child: selected
-                    ? const Icon(Icons.circle,
-                        size: 8, color: AppTheme.onPrimaryColor)
+                    ? const Icon(Icons.circle, size: 8, color: AppTheme.onPrimaryColor)
                     : null,
               ),
             ),
@@ -699,8 +542,7 @@ class _ModeCard extends StatelessWidget {
                       ),
                       if (recommended)
                         Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 8, vertical: 2),
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                           decoration: BoxDecoration(
                             color: AppTheme.primaryColor.withValues(alpha: 0.2),
                             borderRadius: BorderRadius.circular(9999),
@@ -709,7 +551,7 @@ class _ModeCard extends StatelessWidget {
                             l10n.modeRecommended,
                             style: const TextStyle(
                               fontFamily: AppTheme.fontFamily,
-                              fontSize: 10,
+                              fontSize: 11,
                               fontWeight: FontWeight.w700,
                               letterSpacing: 0.8,
                               color: AppTheme.primaryColor,
@@ -723,10 +565,7 @@ class _ModeCard extends StatelessWidget {
                   const SizedBox(height: 6),
                   Text(
                     description,
-                    style: Theme.of(context)
-                        .textTheme
-                        .bodySmall
-                        ?.copyWith(fontSize: 13),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 13),
                   ),
                 ],
               ),
@@ -770,7 +609,7 @@ class _AppBlockChip extends StatelessWidget {
               monogram,
               style: const TextStyle(
                 fontFamily: AppTheme.fontFamily,
-                fontSize: 10,
+                fontSize: 11,
                 fontWeight: FontWeight.w700,
                 color: AppTheme.onSurface,
               ),
@@ -779,8 +618,7 @@ class _AppBlockChip extends StatelessWidget {
           const SizedBox(width: 8),
           Text(
             app.appName,
-            style:
-                Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 12),
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 12),
           ),
         ],
       ),
@@ -788,15 +626,17 @@ class _AppBlockChip extends StatelessWidget {
   }
 }
 
-class _CustomDurationSheet extends ConsumerStatefulWidget {
-  const _CustomDurationSheet();
+class _CustomDurationSheet extends StatefulWidget {
+  const _CustomDurationSheet({required this.initialMinutes});
+
+  /// Duración actualmente elegida en la pantalla de pre-sesión.
+  final int initialMinutes;
 
   @override
-  ConsumerState<_CustomDurationSheet> createState() =>
-      _CustomDurationSheetState();
+  State<_CustomDurationSheet> createState() => _CustomDurationSheetState();
 }
 
-class _CustomDurationSheetState extends ConsumerState<_CustomDurationSheet> {
+class _CustomDurationSheetState extends State<_CustomDurationSheet> {
   static const int _min = 5;
   static const int _max = 120;
   static const int _step = 5;
@@ -806,9 +646,8 @@ class _CustomDurationSheetState extends ConsumerState<_CustomDurationSheet> {
   @override
   void initState() {
     super.initState();
-    final saved = ref.read(settingsRepositoryProvider).focusDuration;
-    final clamped = saved.clamp(_min, _max);
-    _minutes = _min + ((clamped - _min) ~/ _step) * _step;
+    final clamped = widget.initialMinutes.clamp(_min, _max);
+    _minutes = _min + ((clamped - _min) / _step).round() * _step;
   }
 
   @override

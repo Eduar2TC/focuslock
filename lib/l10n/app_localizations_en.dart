@@ -372,8 +372,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count pause overrides used',
-      one: '$count pause override used',
+      other: '$count cancelled sessions',
+      one: '$count cancelled session',
     );
     return '$_temp0';
   }
@@ -591,7 +591,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeCalmMind => 'Calm Mind';
 
   @override
-  String get homeScheduleReady => 'Your scheduled deep session is ready.';
+  String get homeScheduleReady => 'Ready for your next focus session.';
 
   @override
   String homeSessionsCompleted(int count) {
@@ -701,14 +701,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get modeStandardDescription =>
-      'Leave when you need to without penalty. Keeps track of intentional exits.';
+      'You can end the session early if you need to. Early exits are saved as cancelled.';
 
   @override
   String get modeStrict => 'Strict';
 
   @override
   String get modeStrictDescription =>
-      'Leaving counts as an interruption. Emergency unlock requires a 60-second cooldown wait.';
+      'No cancel button and no bypass. The session runs until the end.';
 
   @override
   String get modeRecommended => 'Recommended';
@@ -761,7 +761,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get focusSheetTitle => 'Break Focus Session?';
 
   @override
-  String get focusSheetBody => 'Your current streak will reset for today.';
+  String get focusSheetBody =>
+      'This session will be saved as cancelled and won\'t count toward your streak.';
 
   @override
   String get focusUnlockPhone => 'Unlock Phone';
@@ -814,7 +815,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get blockedStrictWarning =>
-      'Leaving this session early will be permanently logged as an interruption on your weekly streak.';
+      'Strict mode is on: this session can\'t be ended early. Head back to your timer.';
 
   @override
   String get blockedReturnToFocus => 'Return to focus';
@@ -837,4 +838,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get blockedQuitSession => 'Quit session';
+
+  @override
+  String presessionSessionTotal(int cycles, int min) {
+    String _temp0 = intl.Intl.pluralLogic(
+      cycles,
+      locale: localeName,
+      other: '$cycles cycles of $min min',
+      one: '1 cycle of $min min',
+    );
+    return '$_temp0';
+  }
 }

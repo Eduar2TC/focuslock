@@ -3,8 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:focuslock/l10n/app_localizations.dart';
 import 'package:focuslock/l10n/l10n_access.dart';
-import 'router.dart';
-import 'dependencies.dart';
+import 'package:focuslock/app/router.dart';
+import 'package:focuslock/app/dependencies.dart';
 import 'package:focuslock/shared/theme/app_theme.dart';
 
 class FocusLockApp extends ConsumerWidget {

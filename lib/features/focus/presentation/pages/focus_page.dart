@@ -136,17 +136,19 @@ class _FocusPageState extends ConsumerState<FocusPage>
               const Spacer(),
               _FocusRing(
                 fraction: fraction,
+                child: _FocusRing(
+                fraction: fraction,
                 child: _buildTimerCenter(
                   l10n,
                   remaining,
                   isBreak,
                   sessionState.isPaused,
+                  isStrict,
                 ),
+              ),
               ),
               const Spacer(),
               _buildTaskContext(l10n, sessionState.session.task, blockedCount),
-              const SizedBox(height: 14),
-              _buildZenPill(l10n),
               const SizedBox(height: 28),
               PhaseSwitcher(
                 phase: isBreak ? 'break' : 'focus',
@@ -222,7 +224,13 @@ class _FocusPageState extends ConsumerState<FocusPage>
     Duration remaining,
     bool isBreak,
     bool isPaused,
+    bool isStrict,
   ) {
+    // "Modo restringido" solo en estricto; en estándar no se muestra nada.
+    final String? stateLabel = isBreak
+        ? l10n.focusBreakTime
+        : (isStrict ? l10n.focusRestrictedMode : null);
+
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
@@ -235,33 +243,46 @@ class _FocusPageState extends ConsumerState<FocusPage>
           ),
         ),
         const SizedBox(height: 6),
-        Text(
-          remaining.timerFormatted,
-          textAlign: TextAlign.center,
-          style: const TextStyle(
-            fontFamily: AppTheme.fontFamily,
-            fontSize: 64,
-            height: 1.05,
-            fontWeight: FontWeight.w600,
-            letterSpacing: -1.5,
-            color: AppTheme.onSurface,
-            fontFeatures: [FontFeature.tabularFigures()],
+        Semantics(
+          label: remaining.formatted,
+          excludeSemantics: true,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              remaining.timerFormatted,
+              maxLines: 1,
+              softWrap: false,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontFamily: AppTheme.fontFamily,
+                fontSize: 64,
+                height: 1.05,
+                fontWeight: FontWeight.w600,
+                letterSpacing: -1.5,
+                color: AppTheme.onSurface,
+                fontFeatures: [FontFeature.tabularFigures()],
+              ),
+            ),
           ),
         ),
         const SizedBox(height: 10),
         PhaseSwitcher(
-          phase: isBreak ? 'break' : 'focus',
-          child: Text(
-            isBreak ? l10n.focusBreakTime : l10n.focusRestrictedMode,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontFamily: AppTheme.fontFamily,
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 1.6,
-              color: isBreak ? AppTheme.tertiaryColor : AppTheme.onSurfaceVariant,
-            ),
-          ),
+          phase: isBreak ? 'break' : (isStrict ? 'strict' : 'focus'),
+          child: stateLabel == null
+              ? const SizedBox.shrink()
+              : Text(
+                  stateLabel,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontFamily: AppTheme.fontFamily,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.6,
+                    color: isBreak
+                        ? AppTheme.tertiaryColor
+                        : AppTheme.onSurfaceVariant,
+                  ),
+                ),
         ),
         if (isPaused) ...[
           const SizedBox(height: 6),
@@ -279,7 +300,7 @@ class _FocusPageState extends ConsumerState<FocusPage>
       ],
     );
   }
-
+ 
   Widget _buildTaskContext(
       AppLocalizations l10n, String task, int blockedCount) {
     return Column(
@@ -321,34 +342,6 @@ class _FocusPageState extends ConsumerState<FocusPage>
         : l10n.focusLockedDownCount(blockedCount);
   }
 
-  Widget _buildZenPill(AppLocalizations l10n) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(
-        color: AppTheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(Icons.spa_rounded,
-              size: 16, color: AppTheme.tertiaryColor),
-          const SizedBox(width: 8),
-          Flexible(
-            child: Text(
-              l10n.focusZenPill,
-              style: const TextStyle(
-                fontFamily: AppTheme.fontFamily,
-                fontSize: 13,
-                fontStyle: FontStyle.italic,
-                color: AppTheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 
   Widget _buildControls(AppLocalizations l10n, bool isPaused) {
     final controller = ref.read(focusSessionControllerProvider.notifier);
@@ -554,7 +547,7 @@ class _FocusRing extends StatelessWidget {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 40),
+            padding: const EdgeInsets.symmetric(horizontal: 20),
             child: child,
           ),
         ],

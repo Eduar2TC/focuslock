@@ -374,8 +374,8 @@ class AppLocalizationsEs extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count usos de pausa',
-      one: '$count uso de pausa',
+      other: '$count sesiones canceladas',
+      one: '$count sesión cancelada',
     );
     return '$_temp0';
   }
@@ -595,7 +595,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get homeCalmMind => 'Mente en calma';
 
   @override
-  String get homeScheduleReady => 'Tu sesión profunda programada está lista.';
+  String get homeScheduleReady => 'Listo para tu próxima sesión de enfoque.';
 
   @override
   String homeSessionsCompleted(int count) {
@@ -705,14 +705,14 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get modeStandardDescription =>
-      'Sal cuando lo necesites sin penalización. Registra las salidas intencionales.';
+      'Puedes terminar la sesión antes de tiempo si lo necesitas. Las salidas anticipadas se guardan como canceladas.';
 
   @override
   String get modeStrict => 'Estricto';
 
   @override
   String get modeStrictDescription =>
-      'Salir cuenta como interrupción. El desbloqueo de emergencia requiere esperar 60 segundos.';
+      'Sin botón de cancelar y sin saltar el bloqueo. La sesión corre hasta el final.';
 
   @override
   String get modeRecommended => 'Recomendado';
@@ -765,7 +765,8 @@ class AppLocalizationsEs extends AppLocalizations {
   String get focusSheetTitle => '¿Romper sesión de enfoque?';
 
   @override
-  String get focusSheetBody => 'Tu racha actual se reiniciará por hoy.';
+  String get focusSheetBody =>
+      'Esta sesión se guardará como cancelada y no contará para tu racha.';
 
   @override
   String get focusUnlockPhone => 'Desbloquear Teléfono';
@@ -818,7 +819,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get blockedStrictWarning =>
-      'Salir de esta sesión antes de tiempo se registrará permanentemente como una interrupción en tu racha semanal.';
+      'El modo estricto está activo: esta sesión no se puede terminar antes de tiempo. Vuelve a tu temporizador.';
 
   @override
   String get blockedReturnToFocus => 'Volver al enfoque';
@@ -842,4 +843,15 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get blockedQuitSession => 'Abandonar sesión';
+
+  @override
+  String presessionSessionTotal(int cycles, int min) {
+    String _temp0 = intl.Intl.pluralLogic(
+      cycles,
+      locale: localeName,
+      other: '$cycles ciclos de $min min',
+      one: '1 ciclo de $min min',
+    );
+    return '$_temp0';
+  }
 }

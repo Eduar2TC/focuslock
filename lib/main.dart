@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'app/app.dart';
-import 'app/dependencies.dart';
-import 'core/services/active_run_store.dart';
-import 'features/settings/data/repositories/settings_repository.dart';
-import 'features/apps/data/repositories/app_repository.dart';
+import 'package:focuslock/app/app.dart';
+import 'package:focuslock/app/dependencies.dart';
+import 'package:focuslock/core/services/active_run_store.dart';
+import 'package:focuslock/features/settings/data/repositories/settings_repository.dart';
+import 'package:focuslock/features/apps/data/repositories/app_repository.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();

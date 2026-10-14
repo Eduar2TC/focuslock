@@ -12,8 +12,8 @@ import 'package:focuslock/features/settings/presentation/pages/settings_page.dar
 import 'package:focuslock/features/statistics/presentation/pages/statistics_page.dart';
 import 'package:focuslock/features/apps/presentation/pages/apps_page.dart';
 import 'package:focuslock/features/apps/presentation/pages/permissions_page.dart';
-import 'app_shell.dart';
-import 'dependencies.dart';
+import 'package:focuslock/app/app_shell.dart';
+import 'package:focuslock/app/dependencies.dart';
 
 /// Where the app should land when it is launched from a cold start.
 enum StartupTarget { onboarding, home, focus, blockedApp }
