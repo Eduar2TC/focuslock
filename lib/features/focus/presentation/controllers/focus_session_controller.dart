@@ -93,6 +93,10 @@ class FocusSessionController extends StateNotifier<FocusSessionState?> {
     final breakJustEnded = previous.isBreak && !next.isBreak;
 
     if (sessionJustCompleted) {
+      // The final cycle's completeBreak() routes to complete() instead of a
+      // break end, so clear the flag here or it would swallow the next
+      // break-end alert.
+      _skippingBreak = false;
       _playAlert(_l10n?.completionTitleCompleted ?? 'Session complete');
     } else if (focusJustEnded) {
       _playAlert(_l10n?.focusBreakTitle ?? 'Break');
@@ -138,11 +142,6 @@ class FocusSessionController extends StateNotifier<FocusSessionState?> {
 
   String _notificationTitle() {
     return _l10n?.notificationSessionActiveTitle ?? 'Focus Session Active';
-  }
-
-  String _notificationBody(String task, int minutes) {
-    return _l10n?.notificationSessionActiveBody(task, minutes) ??
-        '$task - $minutes minutes';
   }
 
   String _notificationRecoveringBody(String task, int minutes) {
@@ -211,11 +210,12 @@ class FocusSessionController extends StateNotifier<FocusSessionState?> {
 
       await _nativeService.startForegroundService(
         _notificationTitle(),
-        _notificationBody(
+        _notificationRecoveringBody(
           session.task,
-          session.plannedDuration.inMinutes,
+          _minutesOf(state!),
         ),
       );
+      _lastNotifiedMinute = _minutesOf(state!);
     } catch (e) {
       // Native service calls failed - session still runs but without blocking
     }

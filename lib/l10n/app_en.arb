@@ -96,22 +96,6 @@
   "@onboardingStep1Subtitle": {
     "description": "Onboarding step 1 subtitle"
   },
-  "onboardingStep2Title": "Define Your Intention",
-  "@onboardingStep2Title": {
-    "description": "Onboarding step 2 title"
-  },
-  "onboardingStep2Subtitle": "Tell us what you want to accomplish. This creates commitment.",
-  "@onboardingStep2Subtitle": {
-    "description": "Onboarding step 2 subtitle"
-  },
-  "onboardingStep3Title": "Set Your Timer",
-  "@onboardingStep3Title": {
-    "description": "Onboarding step 3 title"
-  },
-  "onboardingStep3Subtitle": "Choose how long you want to focus. Start with 25 minutes.",
-  "@onboardingStep3Subtitle": {
-    "description": "Onboarding step 3 subtitle"
-  },
   "onboardingStep4Title": "Choose Your Distractions",
   "@onboardingStep4Title": {
     "description": "Onboarding step 4 title"

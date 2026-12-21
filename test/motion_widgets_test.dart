@@ -133,7 +133,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('PressableScale fires a selection haptic on press', (
+  testWidgets('PressableScale fires a selection haptic on release', (
     tester,
   ) async {
     final hapticCalls = <MethodCall>[];
@@ -158,16 +158,17 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // HapticFeedback.selectionClick sends exactly one vibrate request on
-    // first physical contact.
+    // Pressing must not fire the haptic: it fires on release, so a gesture
+    // that turns into a scroll (cancelled before up) stays silent.
     expect(
       hapticCalls.where((c) => c.method == 'HapticFeedback.vibrate').length,
-      1,
+      0,
     );
 
     await gesture.up();
     await tester.pumpAndSettle();
-    // Releasing the pointer must not fire another haptic.
+    // HapticFeedback.selectionClick sends exactly one vibrate request on
+    // release of a completed tap.
     expect(
       hapticCalls.where((c) => c.method == 'HapticFeedback.vibrate').length,
       1,

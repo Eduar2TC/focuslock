@@ -79,20 +79,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'A tool for deep work, not another distraction.';
 
   @override
-  String get onboardingStep2Title => 'Define Your Intention';
-
-  @override
-  String get onboardingStep2Subtitle =>
-      'Tell us what you want to accomplish. This creates commitment.';
-
-  @override
-  String get onboardingStep3Title => 'Set Your Timer';
-
-  @override
-  String get onboardingStep3Subtitle =>
-      'Choose how long you want to focus. Start with 25 minutes.';
-
-  @override
   String get onboardingStep4Title => 'Choose Your Distractions';
 
   @override

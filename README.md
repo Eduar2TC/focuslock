@@ -99,12 +99,6 @@ IDLE → PREPARING → FOCUS → PAUSED → FOCUS
 ```bash
 # Unit tests
 flutter test
-
-# Widget tests
-flutter test test/widget/
-
-# Integration tests
-flutter test integration_test/
 ```
 
 ## Estructura de datos

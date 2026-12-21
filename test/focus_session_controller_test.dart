@@ -37,8 +37,12 @@ class _RecordingNativeService extends NativeFocusService {
   Future<void> stopForegroundService() async {}
 
   @override
-  Future<void> playAlert(
-      {required bool soundEnabled, required bool vibrationEnabled}) async {}
+  Future<void> playAlert({
+    required String title,
+    required String body,
+    required bool soundEnabled,
+    required bool vibrationEnabled,
+  }) async {}
 }
 
 // A single shared instance: constructing AppDatabase more than once makes

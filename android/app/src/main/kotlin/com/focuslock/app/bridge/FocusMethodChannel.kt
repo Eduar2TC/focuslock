@@ -58,8 +58,10 @@ class FocusMethodChannel(
                         }
                         val allowEmergencyExit = args["allowEmergencyExit"] as? Boolean ?: false
                         FocusAccessibilityService.setBlockedPackages(packages.toSet())
-                        FocusAccessibilityService.setBlockingActive(true)
+                        // Set the bypass flag before arming: arming triggers an
+                        // immediate foreground check that reads it.
                         FocusAccessibilityService.setAllowEmergencyExit(allowEmergencyExit)
+                        FocusAccessibilityService.setBlockingActive(true)
                         result.success(null)
                     }
                     "stopBlocking" -> {

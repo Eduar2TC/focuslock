@@ -10,6 +10,7 @@ import android.provider.Settings
 import android.text.TextUtils
 import android.util.Log
 import android.view.accessibility.AccessibilityEvent
+import com.focuslock.app.usage.AppUsageManager
 
 class FocusAccessibilityService : AccessibilityService() {
 
@@ -58,6 +59,11 @@ class FocusAccessibilityService : AccessibilityService() {
 
         fun setBlockingActive(active: Boolean) {
             isBlockingActive = active
+            // A window-state event only fires on a transition. If blocking is
+            // armed while a blocked app is already in front (session start,
+            // or restore after a kill), nothing would kick the user out, so
+            // check the foreground app once right away.
+            if (active) instance?.checkForegroundApp()
         }
 
         fun setAllowEmergencyExit(allowed: Boolean) {
@@ -75,14 +81,27 @@ class FocusAccessibilityService : AccessibilityService() {
 
             if (packageName == this.packageName) return
 
-            if (blockedPackages.contains(packageName)) {
-                Log.d(TAG, "Blocked app detected: $packageName")
-                lastBlockedPackage = packageName
-                if (!allowEmergencyExit) {
-                    navigateToFocusApp()
-                }
+            handleForegroundPackage(packageName)
+        }
+    }
+
+    private fun handleForegroundPackage(packageName: String) {
+        if (blockedPackages.contains(packageName)) {
+            Log.d(TAG, "Blocked app detected: $packageName")
+            lastBlockedPackage = packageName
+            if (!allowEmergencyExit) {
+                navigateToFocusApp()
             }
         }
+    }
+
+    /// Safety net for the case where no window-state event arrives because a
+    /// blocked app was already in the foreground when blocking started.
+    private fun checkForegroundApp() {
+        if (!isBlockingActive) return
+        val foreground = AppUsageManager(this).getCurrentForegroundApp()?.packageName ?: return
+        if (foreground == this.packageName) return
+        handleForegroundPackage(foreground)
     }
 
     private fun navigateToFocusApp() {
@@ -110,6 +129,10 @@ class FocusAccessibilityService : AccessibilityService() {
         }
 
         Log.d(TAG, "Accessibility service connected")
+
+        // If the service was restarted mid-session while a blocked app was
+        // already in front, no window-state event will arrive on its own.
+        if (isBlockingActive) checkForegroundApp()
     }
 
     override fun onDestroy() {

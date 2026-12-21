@@ -78,8 +78,7 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -87,9 +86,7 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
     delegate,
-    GlobalMaterialLocalizations.delegate,
-    GlobalCupertinoLocalizations.delegate,
-    GlobalWidgetsLocalizations.delegate,
+    ...GlobalMaterialLocalizations.delegates,
   ];
 
   /// A list of this localizations delegate's supported locales.
@@ -235,30 +232,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A tool for deep work, not another distraction.'**
   String get onboardingStep1Subtitle;
-
-  /// Onboarding step 2 title
-  ///
-  /// In en, this message translates to:
-  /// **'Define Your Intention'**
-  String get onboardingStep2Title;
-
-  /// Onboarding step 2 subtitle
-  ///
-  /// In en, this message translates to:
-  /// **'Tell us what you want to accomplish. This creates commitment.'**
-  String get onboardingStep2Subtitle;
-
-  /// Onboarding step 3 title
-  ///
-  /// In en, this message translates to:
-  /// **'Set Your Timer'**
-  String get onboardingStep3Title;
-
-  /// Onboarding step 3 subtitle
-  ///
-  /// In en, this message translates to:
-  /// **'Choose how long you want to focus. Start with 25 minutes.'**
-  String get onboardingStep3Subtitle;
 
   /// Onboarding step 4 title
   ///

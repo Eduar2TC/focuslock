@@ -6,7 +6,6 @@ import 'package:focuslock/core/services/native_focus_service.dart';
 import 'package:focuslock/features/apps/data/repositories/app_repository.dart';
 import 'package:focuslock/app/dependencies.dart';
 import 'package:focuslock/core/models/app_models.dart';
-import 'package:focuslock/shared/motion/motion.dart';
 
 class AppsPage extends ConsumerStatefulWidget {
   const AppsPage({super.key});
@@ -17,10 +16,6 @@ class AppsPage extends ConsumerStatefulWidget {
 
 class _AppsPageState extends ConsumerState<AppsPage>
     with WidgetsBindingObserver {
-  /// Cantidad de filas iniciales que entran con animación escalonada.
-  /// El resto aparece de inmediato para que el scroll nunca muestre huecos.
-  static const int _animatedRows = 8;
-
   late AppRepository _appRepository;
   late NativeFocusService _nativeService;
   late Future<Map<String, bool>> _permissionsFuture;

@@ -282,7 +282,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               style: Theme.of(context).textTheme.bodySmall,
             )
           : null,
-      value: lockedByStrict ? false : value,
+      // Show the stored value even when locked: in strict mode the switch is
+      // ignored, not off. Rendering `false` made it flip back on later.
+      value: value,
       onChanged: lockedByStrict ? null : onChanged,
       activeThumbColor: AppTheme.primaryColor,
     );

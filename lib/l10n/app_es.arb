@@ -27,10 +27,6 @@
 
   "onboardingStep1Title": "Bienvenido a FocusLock",
   "onboardingStep1Subtitle": "Una herramienta para trabajo profundo, no otra distraccion.",
-  "onboardingStep2Title": "Define tu Intencion",
-  "onboardingStep2Subtitle": "Dinos que quieres lograr. Esto crea compromiso.",
-  "onboardingStep3Title": "Configura tu Temporizador",
-  "onboardingStep3Subtitle": "Elige cuanto tiempo quieres enfocarte. Empieza con 25 minutos.",
   "onboardingStep4Title": "Elige tus Distracciones",
   "onboardingStep4Subtitle": "Selecciona las apps que te alejan de tu trabajo.",
   "onboardingStep5Title": "Concede Permisos",

@@ -79,20 +79,6 @@ class AppLocalizationsEs extends AppLocalizations {
       'Una herramienta para trabajo profundo, no otra distraccion.';
 
   @override
-  String get onboardingStep2Title => 'Define tu Intencion';
-
-  @override
-  String get onboardingStep2Subtitle =>
-      'Dinos que quieres lograr. Esto crea compromiso.';
-
-  @override
-  String get onboardingStep3Title => 'Configura tu Temporizador';
-
-  @override
-  String get onboardingStep3Subtitle =>
-      'Elige cuanto tiempo quieres enfocarte. Empieza con 25 minutos.';
-
-  @override
   String get onboardingStep4Title => 'Elige tus Distracciones';
 
   @override
