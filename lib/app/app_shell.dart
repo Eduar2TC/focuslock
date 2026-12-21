@@ -4,9 +4,6 @@ import 'package:focuslock/l10n/app_localizations.dart';
 import 'package:focuslock/shared/theme/app_theme.dart';
 
 /// Persistent bottom navigation shell for the main app tabs.
-///
-/// Mirrors the design system's bottom navigation bar (80dp, tonal surface,
-/// pill indicator behind the selected icon).
 class AppShell extends StatelessWidget {
   const AppShell({super.key, required this.navigationShell});
 
@@ -16,10 +13,9 @@ class AppShell extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppTheme.backgroundColor,
-      body: SafeArea(
-        top: false,
-        child: navigationShell,
-      ),
+      // SafeArea completo: Home y Estadísticas no tienen AppBar, así que sin
+      // el inset superior su encabezado quedaba bajo la barra de estado.
+      body: SafeArea(child: navigationShell),
       bottomNavigationBar: _ShellNavigationBar(navigationShell: navigationShell),
     );
   }
@@ -95,35 +91,42 @@ class _NavItem extends StatelessWidget {
     final color = selected ? AppTheme.primaryColor : AppTheme.onSurfaceVariant;
 
     return Expanded(
-      child: InkWell(
-        onTap: onTap,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              curve: Curves.easeOut,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-              decoration: BoxDecoration(
-                color: selected
-                    ? AppTheme.primaryContainer.withValues(alpha: 0.19)
-                    : Colors.transparent,
-                borderRadius: BorderRadius.circular(9999),
+      child: Semantics(
+        button: true,
+        selected: selected,
+        label: label,
+        excludeSemantics: true,
+        child: InkWell(
+          onTap: onTap,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                curve: Curves.easeOut,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                decoration: BoxDecoration(
+                  color: selected
+                      ? AppTheme.primaryContainer.withValues(alpha: 0.19)
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(9999),
+                ),
+                child: Icon(icon, size: 24, color: color),
               ),
-              child: Icon(icon, size: 24, color: color),
-            ),
-            const SizedBox(height: 3),
-            Text(
-              label,
-              style: TextStyle(
-                fontFamily: AppTheme.fontFamily,
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                letterSpacing: 0.6,
-                color: color,
+              const SizedBox(height: 3),
+              Text(
+                label,
+                style: TextStyle(
+                  fontFamily: AppTheme.fontFamily,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.6,
+                  color: color,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

@@ -113,6 +113,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/onboarding',
         builder: (context, state) => const OnboardingPage(),
       ),
+      // Solo las 3 pestañas viven dentro del shell (con barra inferior).
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) =>
             AppShell(navigationShell: navigationShell),
@@ -122,14 +123,6 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/home',
                 builder: (context, state) => const HomePage(),
-              ),
-              GoRoute(
-                path: '/pre-session',
-                builder: (context, state) => const PreSessionPage(),
-              ),
-              GoRoute(
-                path: '/apps',
-                builder: (context, state) => const AppsPage(),
               ),
             ],
           ),
@@ -150,6 +143,16 @@ final routerProvider = Provider<GoRouter>((ref) {
             ],
           ),
         ],
+      ),
+      // Pantallas a pantalla completa: sin barra inferior del shell, sin
+      // Scaffold anidado dentro de otro Scaffold.
+      GoRoute(
+        path: '/pre-session',
+        builder: (context, state) => const PreSessionPage(),
+      ),
+      GoRoute(
+        path: '/apps',
+        builder: (context, state) => const AppsPage(),
       ),
       GoRoute(
         path: '/permissions',

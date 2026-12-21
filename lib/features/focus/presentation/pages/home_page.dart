@@ -26,10 +26,11 @@ class HomePage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
-    final sessionState = ref.watch(focusSessionControllerProvider);
+    final hasActiveSession = ref.watch(
+      focusSessionControllerProvider.select((s) => s?.session.isActive ?? false),
+    );
     final dashboardAsync = ref.watch(homeDashboardProvider);
     final currentStreakAsync = ref.watch(currentStreakProvider);
-    final hasActiveSession = sessionState != null && sessionState.session.isActive;
     final dashboard = dashboardAsync.maybeWhen(
       data: (data) => data,
       orElse: () => _emptyDashboard,

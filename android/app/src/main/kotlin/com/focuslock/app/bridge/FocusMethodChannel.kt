@@ -5,7 +5,6 @@ import android.util.Log
 import io.flutter.plugin.common.MethodChannel
 import com.focuslock.app.accessibility.FocusAccessibilityService
 import com.focuslock.app.usage.AppUsageManager
-import com.focuslock.app.blocking.AppBlockingManager
 import com.focuslock.app.notifications.FocusNotificationManager
 
 class FocusMethodChannel(
@@ -13,7 +12,6 @@ class FocusMethodChannel(
     private val channel: MethodChannel
 ) {
     private val usageManager = AppUsageManager(activity)
-    private val blockingManager = AppBlockingManager(activity)
     private val notificationManager = FocusNotificationManager(activity)
 
     fun configure() {
@@ -59,14 +57,12 @@ class FocusMethodChannel(
                             return@setMethodCallHandler
                         }
                         val allowEmergencyExit = args["allowEmergencyExit"] as? Boolean ?: false
-                        blockingManager.startBlocking(packages)
                         FocusAccessibilityService.setBlockedPackages(packages.toSet())
                         FocusAccessibilityService.setBlockingActive(true)
                         FocusAccessibilityService.setAllowEmergencyExit(allowEmergencyExit)
                         result.success(null)
                     }
                     "stopBlocking" -> {
-                        blockingManager.stopBlocking()
                         FocusAccessibilityService.setBlockedPackages(emptySet())
                         FocusAccessibilityService.setBlockingActive(false)
                         result.success(null)

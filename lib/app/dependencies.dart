@@ -22,16 +22,25 @@ final sharedPreferencesProvider =
   return await SharedPreferences.getInstance();
 });
 
-final databaseProvider = Provider<AppDatabase>((ref) => AppDatabase());
+final databaseProvider = Provider<AppDatabase>((ref) {
+  final db = AppDatabase();
+  ref.onDispose(db.close);
+  return db;
+});
 
 final nativeFocusServiceProvider =
     Provider<NativeFocusService>((ref) => NativeFocusService());
 
 final settingsRepositoryProvider = Provider<SettingsRepository>((ref) {
-  // We can't use ref.watch here for async, so we'll use a different approach
   throw UnimplementedError(
       'SettingsRepository requires SharedPreferences to be initialized first');
 });
+
+/// Modo de cumplimiento actual ('normal' | 'strict'). Es reactivo para que
+/// Ajustes se actualice cuando se cambia desde la pre-sesión.
+final enforcementLevelProvider = StateProvider<String>(
+  (ref) => ref.read(settingsRepositoryProvider).enforcementLevel,
+);
 
 final focusSessionRepositoryProvider = Provider<FocusSessionRepository>((ref) {
   final database = ref.watch(databaseProvider);
@@ -56,15 +65,18 @@ final pomodoroEngineProvider =
 /// solo cuando la BD ya tiene los datos nuevos.
 final sessionsRevisionProvider = StateProvider<int>((ref) => 0);
 
+/// Las dependencias son estables, así que se leen con `ref.read`: con
+/// `ref.watch`, cualquier invalidación recrearía el controller y se perdería
+/// la sesión en curso.
 final focusSessionControllerProvider =
     StateNotifierProvider<FocusSessionController, FocusSessionState?>((ref) {
   return FocusSessionController(
-    ref.watch(pomodoroEngineProvider),
-    ref.watch(settingsRepositoryProvider),
-    ref.watch(appRepositoryProvider),
-    ref.watch(nativeFocusServiceProvider),
-    ref.watch(focusSessionRepositoryProvider),
-    ref.watch(activeRunStoreProvider),
+    ref.read(pomodoroEngineProvider),
+    ref.read(settingsRepositoryProvider),
+    ref.read(appRepositoryProvider),
+    ref.read(nativeFocusServiceProvider),
+    ref.read(focusSessionRepositoryProvider),
+    ref.read(activeRunStoreProvider),
     onSessionPersisted: () =>
         ref.read(sessionsRevisionProvider.notifier).state++,
   );

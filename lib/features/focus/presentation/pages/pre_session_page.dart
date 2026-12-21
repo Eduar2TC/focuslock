@@ -379,9 +379,8 @@ class _PreSessionPageState extends ConsumerState<PreSessionPage> {
   void _selectMode(String mode) {
     if (_selectedMode == mode) return;
     setState(() => _selectedMode = mode);
-    // Only persist the mode; cancel/bypass behavior is derived from it at
-    // runtime so the Settings screen switches are not silently clobbered.
     ref.read(settingsRepositoryProvider).setEnforcementLevel(mode);
+    ref.read(enforcementLevelProvider.notifier).state = mode;
   }
 
   /// Total real de la sesión (ciclos × minutos) y botón de inicio, fijos
@@ -428,7 +427,10 @@ class _PreSessionPageState extends ConsumerState<PreSessionPage> {
   void _startSession() async {
     final task = _taskController.text.trim();
     if (task.isEmpty) return;
-
+    if (ref.read(focusSessionControllerProvider)?.session.isActive ?? false) {
+      context.go('/focus');
+      return;
+    }
     if (_selectedMode == 'strict') {
       if (_enabledBlockedApps.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(

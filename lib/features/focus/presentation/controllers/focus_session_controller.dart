@@ -27,6 +27,18 @@ class FocusSessionController extends StateNotifier<FocusSessionState?> {
 
   StreamSubscription<FocusSessionState>? _stateSubscription;
 
+  bool _sessionSaved = false;
+  bool _completing = false;
+  int? _persistedRowId;
+
+  /// Último minuto mostrado en la notificación, para refrescarla solo
+  /// cuando cambia (no cada segundo).
+  int? _lastNotifiedMinute;
+
+  /// True cuando el usuario salta el descanso a mano: en ese caso no se
+  /// avisa "vuelve a enfocar", porque ya está mirando la pantalla.
+  bool _skippingBreak = false;
+
   FocusSessionController(
     this._engine,
     this._settings,
@@ -38,39 +50,60 @@ class FocusSessionController extends StateNotifier<FocusSessionState?> {
   })  : _onSessionPersisted = onSessionPersisted,
         super(null) {
     _stateSubscription = _engine.stateStream.listen((sessionState) {
-      if (mounted) {
-        final previous = state;
-        _detectCycleCompletion(previous, sessionState);
-        _detectSessionCompletion(previous, sessionState);
-        state = sessionState;
-        final phaseChanged = previous != null &&
-            (previous.isBreak != sessionState.isBreak ||
-                previous.isPaused != sessionState.isPaused);
-        if (sessionState.session.isActive && phaseChanged) {
-          _writeRunSnapshot();
-          _refreshNotification(sessionState);
-        }
+      if (!mounted) return;
+
+      final previous = state;
+      _detectAlerts(previous, sessionState);
+      _detectSessionCompletion(previous, sessionState);
+      state = sessionState;
+
+      if (!sessionState.session.isActive) return;
+
+      final phaseChanged = previous != null &&
+          (previous.isBreak != sessionState.isBreak ||
+              previous.isPaused != sessionState.isPaused);
+      final minutes = _minutesOf(sessionState);
+
+      if (phaseChanged) {
+        _writeRunSnapshot();
+        _lastNotifiedMinute = minutes;
+        _refreshNotification(sessionState);
+      } else if (!sessionState.isPaused && minutes != _lastNotifiedMinute) {
+        // La notificación mostraba minutos congelados: se refresca al
+        // cambiar el minuto restante.
+        _lastNotifiedMinute = minutes;
+        _refreshNotification(sessionState);
       }
     });
   }
 
-  void _detectCycleCompletion(
-      FocusSessionState? previous, FocusSessionState next) {
+  /// Minutos restantes de la fase actual, redondeados hacia arriba.
+  int _minutesOf(FocusSessionState s) {
+    final d = s.isBreak ? s.breakRemaining : s.remaining;
+    return (d.inSeconds + 59) ~/ 60;
+  }
+
+  void _detectAlerts(FocusSessionState? previous, FocusSessionState next) {
     if (previous == null) return;
 
     final sessionJustCompleted =
         previous.session.status != SessionStatus.completed &&
             next.session.status == SessionStatus.completed;
     final focusJustEnded = !previous.isBreak && next.isBreak;
+    final breakJustEnded = previous.isBreak && !next.isBreak;
 
-    if (sessionJustCompleted || focusJustEnded) {
-      _playAlert();
+    if (sessionJustCompleted) {
+      _playAlert(_l10n?.completionTitleCompleted ?? 'Session complete');
+    } else if (focusJustEnded) {
+      _playAlert(_l10n?.focusBreakTitle ?? 'Break');
+    } else if (breakJustEnded) {
+      if (_skippingBreak) {
+        _skippingBreak = false;
+      } else {
+        _playAlert(_l10n?.focusResume ?? 'Resume focus');
+      }
     }
   }
-
-  bool _sessionSaved = false;
-  bool _completing = false;
-  int? _persistedRowId;
 
   void _detectSessionCompletion(
       FocusSessionState? previous, FocusSessionState next) {
@@ -88,15 +121,15 @@ class FocusSessionController extends StateNotifier<FocusSessionState?> {
     }
   }
 
-  void _playAlert() {
-    try {
-      _nativeService.playAlert(
-        soundEnabled: _settings.soundEnabled,
-        vibrationEnabled: _settings.vibrationEnabled,
-      );
-    } catch (e) {
-      // Ignore alert errors
-    }
+  void _playAlert(String body) {
+    _nativeService
+        .playAlert(
+          title: _l10n?.app_name ?? 'FocusLock',
+          body: body,
+          soundEnabled: _settings.soundEnabled,
+          vibrationEnabled: _settings.vibrationEnabled,
+        )
+        .catchError((_) {});
   }
 
   AppLocalizations? get _l10n => activeAppLocalizations.value;
@@ -120,22 +153,24 @@ class FocusSessionController extends StateNotifier<FocusSessionState?> {
   /// Keeps the foreground notification in sync with the live phase (focus,
   /// break, paused) so the status bar always shows the real remaining time.
   void _refreshNotification(FocusSessionState sessionState) {
-    final minutes = (sessionState.isBreak
-            ? sessionState.breakRemaining
-            : sessionState.remaining)
-        .inMinutes;
-    final body = sessionState.isPaused
-        ? _notificationRecoveringBody(sessionState.session.task, minutes)
-        : _notificationBody(sessionState.session.task, minutes);
+    final body = _notificationRecoveringBody(
+      sessionState.session.task,
+      _minutesOf(sessionState),
+    );
     _nativeService
         .updateNotification(_notificationTitle(), body)
         .catchError((_) {});
   }
 
   void prepareSession(String task, {int? durationMinutes}) {
+    // Nunca pisar una sesión en curso (p. ej. desde un CTA secundario).
+    if (state?.session.isActive ?? false) return;
+
     _sessionSaved = false;
     _completing = false;
     _persistedRowId = null;
+    _skippingBreak = false;
+    _lastNotifiedMinute = null;
     _runStore.clear();
     final session = FocusSession(
       id: DateTime.now().millisecondsSinceEpoch.toString(),
@@ -344,7 +379,7 @@ class FocusSessionController extends StateNotifier<FocusSessionState?> {
           _notificationTitle(),
           _notificationRecoveringBody(
             state!.session.task,
-            state!.remaining.inMinutes,
+            _minutesOf(state!),
           ),
         );
       } catch (e) {
@@ -388,7 +423,9 @@ class FocusSessionController extends StateNotifier<FocusSessionState?> {
         _notificationTitle(),
         _notificationRecoveringBody(
           session.task,
-          engineState?.remaining.inMinutes ?? session.plannedDuration.inMinutes,
+          engineState != null
+              ? _minutesOf(engineState)
+              : session.plannedDuration.inMinutes,
         ),
       );
     } catch (e) {
@@ -430,7 +467,9 @@ class FocusSessionController extends StateNotifier<FocusSessionState?> {
     _runStore.save(snapshot);
   }
 
+  /// Salto manual del descanso (botón "Saltar descanso").
   void completeBreak() {
+    _skippingBreak = true;
     _engine.completeBreak();
   }
 

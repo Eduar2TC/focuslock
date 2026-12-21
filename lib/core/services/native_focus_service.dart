@@ -9,8 +9,10 @@ class NativeFocusService {
     try {
       final result = await _channel.invokeMethod<List>('getInstalledApps');
       return result
-          ?.map((app) => InstalledApp.fromMap(Map<String, dynamic>.from(app)))
-          .toList() ?? [];
+              ?.map((app) =>
+                  InstalledApp.fromMap(Map<String, dynamic>.from(app)))
+              .toList() ??
+          [];
     } on PlatformException catch (e) {
       throw Exception('Failed to get installed apps: ${e.message}');
     }
@@ -41,7 +43,8 @@ class NativeFocusService {
     }
   }
 
-  Future<void> startBlocking(List<String> packageNames, {bool allowEmergencyExit = false}) async {
+  Future<void> startBlocking(List<String> packageNames,
+      {bool allowEmergencyExit = false}) async {
     try {
       await _channel.invokeMethod('startBlocking', {
         'packages': packageNames,
@@ -62,8 +65,11 @@ class NativeFocusService {
 
   Future<InstalledApp?> getCurrentForegroundApp() async {
     try {
-      final result = await _channel.invokeMethod<Map>('getCurrentForegroundApp');
-      return result != null ? InstalledApp.fromMap(Map<String, dynamic>.from(result)) : null;
+      final result =
+          await _channel.invokeMethod<Map>('getCurrentForegroundApp');
+      return result != null
+          ? InstalledApp.fromMap(Map<String, dynamic>.from(result))
+          : null;
     } on PlatformException catch (e) {
       throw Exception('Failed to get foreground app: ${e.message}');
     }
@@ -73,7 +79,8 @@ class NativeFocusService {
   /// accessibility service while a blocking session was active, then clears it.
   Future<Map<String, String>?> getLastBlockedAppAttempt() async {
     try {
-      final result = await _channel.invokeMethod<Map>('getLastBlockedAppAttempt');
+      final result =
+          await _channel.invokeMethod<Map>('getLastBlockedAppAttempt');
       if (result == null) return null;
       return Map<String, String>.from(result);
     } on PlatformException {
@@ -111,11 +118,17 @@ class NativeFocusService {
     }
   }
 
-  Future<void> playAlert({required bool soundEnabled, required bool vibrationEnabled}) async {
+  /// [title] y [body] llegan ya localizados desde el controller.
+  Future<void> playAlert({
+    required String title,
+    required String body,
+    required bool soundEnabled,
+    required bool vibrationEnabled,
+  }) async {
     try {
       await _channel.invokeMethod('playAlert', {
-        'title': 'FocusLock',
-        'body': 'Cycle complete!',
+        'title': title,
+        'body': body,
         'soundEnabled': soundEnabled,
         'vibrationEnabled': vibrationEnabled,
       });

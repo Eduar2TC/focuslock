@@ -28,6 +28,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final isStrict = ref.watch(enforcementLevelProvider) == 'strict';
+    String minutes(int v) => l10n.presessionCustomMin(v);
 
     return Scaffold(
       backgroundColor: AppTheme.backgroundColor,
@@ -40,51 +42,39 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           _buildSection(
             l10n.settingsSectionFocus,
             [
-              _buildDurationSetting(
-                l10n.settingsFocusDuration,
-                _settings.focusDuration,
-                (value) async {
-                  await _settings.setFocusDuration(value);
-                  setState(() {});
-                },
+              _DurationSetting(
+                label: l10n.settingsFocusDuration,
+                value: _settings.focusDuration,
                 min: 5,
                 max: 120,
-                suffix: 'min',
                 step: 5,
+                format: minutes,
+                onCommit: _settings.setFocusDuration,
               ),
-              _buildDurationSetting(
-                l10n.settingsShortBreak,
-                _settings.shortBreak,
-                (value) async {
-                  await _settings.setShortBreak(value);
-                  setState(() {});
-                },
+              _DurationSetting(
+                label: l10n.settingsShortBreak,
+                value: _settings.shortBreak,
                 min: 1,
                 max: 30,
-                suffix: 'min',
+                format: minutes,
+                onCommit: _settings.setShortBreak,
               ),
-              _buildDurationSetting(
-                l10n.settingsLongBreak,
-                _settings.longBreak,
-                (value) async {
-                  await _settings.setLongBreak(value);
-                  setState(() {});
-                },
+              _DurationSetting(
+                label: l10n.settingsLongBreak,
+                value: _settings.longBreak,
                 min: 5,
                 max: 60,
-                suffix: 'min',
                 step: 5,
+                format: minutes,
+                onCommit: _settings.setLongBreak,
               ),
-              _buildDurationSetting(
-                l10n.settingsCycles,
-                _settings.cycles,
-                (value) async {
-                  await _settings.setCycles(value);
-                  setState(() {});
-                },
+              _DurationSetting(
+                label: l10n.settingsCycles,
+                value: _settings.cycles,
                 min: 1,
                 max: 10,
-                suffix: '',
+                format: (v) => '$v',
+                onCommit: _settings.setCycles,
               ),
             ],
           ),
@@ -97,16 +87,20 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 _settings.allowEmergencyExit,
                 (value) async {
                   await _settings.setAllowEmergencyExit(value);
-                  setState(() {});
+                  if (mounted) setState(() {});
                 },
+                lockedByStrict: isStrict,
+                strictNote: l10n.modeStrictDescription,
               ),
               _buildSwitchSetting(
                 l10n.settingsAllowCancelSession,
                 _settings.allowCancelSession,
                 (value) async {
                   await _settings.setAllowCancelSession(value);
-                  setState(() {});
+                  if (mounted) setState(() {});
                 },
+                lockedByStrict: isStrict,
+                strictNote: l10n.modeStrictDescription,
               ),
             ],
           ),
@@ -119,7 +113,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 _settings.soundEnabled,
                 (value) async {
                   await _settings.setSoundEnabled(value);
-                  setState(() {});
+                  if (mounted) setState(() {});
                 },
               ),
               _buildSwitchSetting(
@@ -127,7 +121,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 _settings.vibrationEnabled,
                 (value) async {
                   await _settings.setVibrationEnabled(value);
-                  setState(() {});
+                  if (mounted) setState(() {});
                 },
               ),
             ],
@@ -207,18 +201,18 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   void _showDeleteConfirmation(AppLocalizations l10n) {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         backgroundColor: AppTheme.surfaceColor,
         title: Text(l10n.settingsDeleteDialogTitle),
         content: Text(l10n.settingsDeleteDialogContent),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Navigator.pop(dialogContext),
             child: Text(l10n.commonCancel),
           ),
           TextButton(
             onPressed: () {
-              Navigator.pop(context);
+              Navigator.pop(dialogContext);
               _deleteAllHistory(l10n);
             },
             child: Text(l10n.commonDelete,
@@ -265,118 +259,31 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             color: AppTheme.surfaceColor,
             borderRadius: BorderRadius.circular(12),
           ),
-          child: Column(
-            children: children,
-          ),
+          child: Column(children: children),
         ),
       ],
     );
   }
 
-  Widget _buildDurationSetting(
-    String label,
-    int value,
-    Function(int) onChanged, {
-    required int min,
-    required int max,
-    required String suffix,
-    int step = 1,
-  }) {
-    final snapped = _snapToStep(value, min, max, step);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  label,
-                  style: Theme.of(context).textTheme.bodyLarge,
-                ),
-              ),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                decoration: BoxDecoration(
-                  color: AppTheme.primaryContainer.withValues(alpha: 0.45),
-                  borderRadius: BorderRadius.circular(9999),
-                ),
-                child: Text(
-                  '$snapped$suffix',
-                  style: const TextStyle(
-                    fontFamily: AppTheme.fontFamily,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: AppTheme.primaryColor,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          SliderTheme(
-            data: SliderTheme.of(context).copyWith(
-              trackHeight: 4,
-              activeTrackColor: AppTheme.primaryColor,
-              inactiveTrackColor: AppTheme.surfaceContainerHighest,
-              thumbColor: AppTheme.primaryColor,
-              overlayColor: AppTheme.primaryColor.withValues(alpha: 0.12),
-              thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
-              overlayShape: const RoundSliderOverlayShape(overlayRadius: 16),
-            ),
-            child: Slider(
-              value: snapped.toDouble(),
-              min: min.toDouble(),
-              max: max.toDouble(),
-              divisions: (max - min) ~/ step,
-              label: '$snapped$suffix',
-              onChanged: (v) => onChanged(v.round()),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: Row(
-              children: [
-                Text(
-                  '$min$suffix',
-                  style: const TextStyle(
-                    fontFamily: AppTheme.fontFamily,
-                    fontSize: 11,
-                    color: AppTheme.onSurfaceVariant,
-                  ),
-                ),
-                const Spacer(),
-                Text(
-                  '$max$suffix',
-                  style: const TextStyle(
-                    fontFamily: AppTheme.fontFamily,
-                    fontSize: 11,
-                    color: AppTheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  int _snapToStep(int value, int min, int max, int step) {
-    final clamped = value.clamp(min, max);
-    return min + ((clamped - min) / step).round() * step;
-  }
-
+  /// En modo estricto estos ajustes se ignoran en tiempo de ejecución, así
+  /// que se muestran deshabilitados y con la explicación del modo.
   Widget _buildSwitchSetting(
     String label,
     bool value,
-    Function(bool) onChanged,
-  ) {
+    Future<void> Function(bool) onChanged, {
+    bool lockedByStrict = false,
+    String? strictNote,
+  }) {
     return SwitchListTile(
       title: Text(label),
-      value: value,
-      onChanged: onChanged,
+      subtitle: lockedByStrict && strictNote != null
+          ? Text(
+              strictNote,
+              style: Theme.of(context).textTheme.bodySmall,
+            )
+          : null,
+      value: lockedByStrict ? false : value,
+      onChanged: lockedByStrict ? null : onChanged,
       activeThumbColor: AppTheme.primaryColor,
     );
   }
@@ -400,6 +307,131 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       ),
       trailing: const Icon(Icons.chevron_right, size: 20),
       onTap: onTap,
+    );
+  }
+}
+
+/// Slider con valor local: mientras se arrastra solo cambia el estado de
+/// este widget (sin escribir en SharedPreferences ni reconstruir la página).
+/// El valor se persiste una sola vez, al soltar.
+class _DurationSetting extends StatefulWidget {
+  const _DurationSetting({
+    required this.label,
+    required this.value,
+    required this.min,
+    required this.max,
+    required this.format,
+    required this.onCommit,
+    this.step = 1,
+  });
+
+  final String label;
+  final int value;
+  final int min;
+  final int max;
+  final int step;
+  final String Function(int) format;
+  final Future<void> Function(int) onCommit;
+
+  @override
+  State<_DurationSetting> createState() => _DurationSettingState();
+}
+
+class _DurationSettingState extends State<_DurationSetting> {
+  late int _value;
+
+  @override
+  void initState() {
+    super.initState();
+    _value = _snap(widget.value);
+  }
+
+  int _snap(int v) {
+    final clamped = v.clamp(widget.min, widget.max);
+    return widget.min +
+        ((clamped - widget.min) / widget.step).round() * widget.step;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  widget.label,
+                  style: Theme.of(context).textTheme.bodyLarge,
+                ),
+              ),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                decoration: BoxDecoration(
+                  color: AppTheme.primaryContainer.withValues(alpha: 0.45),
+                  borderRadius: BorderRadius.circular(9999),
+                ),
+                child: Text(
+                  widget.format(_value),
+                  style: const TextStyle(
+                    fontFamily: AppTheme.fontFamily,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: AppTheme.primaryColor,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          SliderTheme(
+            data: SliderTheme.of(context).copyWith(
+              trackHeight: 4,
+              activeTrackColor: AppTheme.primaryColor,
+              inactiveTrackColor: AppTheme.surfaceContainerHighest,
+              thumbColor: AppTheme.primaryColor,
+              overlayColor: AppTheme.primaryColor.withValues(alpha: 0.12),
+              thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
+              overlayShape: const RoundSliderOverlayShape(overlayRadius: 16),
+            ),
+            child: Slider(
+              value: _value.toDouble(),
+              min: widget.min.toDouble(),
+              max: widget.max.toDouble(),
+              divisions: (widget.max - widget.min) ~/ widget.step,
+              label: widget.format(_value),
+              onChanged: (v) => setState(() => _value = _snap(v.round())),
+              onChangeEnd: (_) => widget.onCommit(_value),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Row(
+              children: [
+                Text(
+                  widget.format(widget.min),
+                  style: const TextStyle(
+                    fontFamily: AppTheme.fontFamily,
+                    fontSize: 12,
+                    color: AppTheme.onSurfaceVariant,
+                  ),
+                ),
+                const Spacer(),
+                Text(
+                  widget.format(widget.max),
+                  style: const TextStyle(
+                    fontFamily: AppTheme.fontFamily,
+                    fontSize: 12,
+                    color: AppTheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

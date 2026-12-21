@@ -18,6 +18,8 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
 
   List<_OnboardingStep> _steps = [];
 
+  /// 4 pasos (antes 6): los pasos de "elegir apps" y "permisos" ahora
+  /// permiten hacerlo ahí mismo en vez de solo describirlo.
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -29,24 +31,33 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
         icon: Icons.lock_outline,
       ),
       _OnboardingStep(
-        title: l10n.onboardingStep2Title,
-        subtitle: l10n.onboardingStep2Subtitle,
-        icon: Icons.edit_outlined,
-      ),
-      _OnboardingStep(
-        title: l10n.onboardingStep3Title,
-        subtitle: l10n.onboardingStep3Subtitle,
-        icon: Icons.timer_outlined,
-      ),
-      _OnboardingStep(
         title: l10n.onboardingStep4Title,
         subtitle: l10n.onboardingStep4Subtitle,
         icon: Icons.block_outlined,
+        actions: [
+          _StepAction(
+            label: l10n.presessionManage,
+            onPressed: () => context.push('/apps'),
+          ),
+        ],
       ),
       _OnboardingStep(
         title: l10n.onboardingStep5Title,
         subtitle: l10n.onboardingStep5Subtitle,
         icon: Icons.security_outlined,
+        actions: [
+          _StepAction(
+            label: l10n.appsGrantUsageAccess,
+            onPressed: () => _safe(
+                () => ref.read(nativeFocusServiceProvider).openUsageSettings()),
+          ),
+          _StepAction(
+            label: l10n.appsGrantAccessibilityAccess,
+            onPressed: () => _safe(() => ref
+                .read(nativeFocusServiceProvider)
+                .openAccessibilitySettings()),
+          ),
+        ],
       ),
       _OnboardingStep(
         title: l10n.onboardingStep6Title,
@@ -60,6 +71,13 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
   void dispose() {
     _pageController.dispose();
     super.dispose();
+  }
+
+  /// Fuera de Android (desktop/tests) los canales nativos no existen.
+  Future<void> _safe(Future<void> Function() action) async {
+    try {
+      await action();
+    } catch (_) {}
   }
 
   void _nextPage() {
@@ -100,31 +118,47 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                 },
                 itemBuilder: (context, index) {
                   final step = _steps[index];
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 32),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          step.icon,
-                          size: 80,
-                          color: AppTheme.primaryColor,
-                        ),
-                        const SizedBox(height: 48),
-                        Text(
-                          step.title,
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.headlineMedium,
-                        ),
-                        const SizedBox(height: 16),
-                        Text(
-                          step.subtitle,
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                            color: AppTheme.textSecondaryColor,
+                  // Scroll por si el texto del sistema es grande o la
+                  // pantalla es baja.
+                  return Center(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.symmetric(horizontal: 32),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            step.icon,
+                            size: 80,
+                            color: AppTheme.primaryColor,
                           ),
-                        ),
-                      ],
+                          const SizedBox(height: 40),
+                          Text(
+                            step.title,
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.headlineMedium,
+                          ),
+                          const SizedBox(height: 16),
+                          Text(
+                            step.subtitle,
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodyLarge
+                                ?.copyWith(color: AppTheme.textSecondaryColor),
+                          ),
+                          if (step.actions.isNotEmpty) ...[
+                            const SizedBox(height: 24),
+                            for (final action in step.actions)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 8),
+                                child: OutlinedButton(
+                                  onPressed: action.onPressed,
+                                  child: Text(action.label),
+                                ),
+                              ),
+                          ],
+                        ],
+                      ),
                     ),
                   );
                 },
@@ -138,12 +172,13 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: List.generate(
                       _steps.length,
-                      (index) => Container(
-                        width: 8,
+                      (index) => AnimatedContainer(
+                        duration: const Duration(milliseconds: 200),
+                        width: _currentPage == index ? 20 : 8,
                         height: 8,
                         margin: const EdgeInsets.symmetric(horizontal: 4),
                         decoration: BoxDecoration(
-                          shape: BoxShape.circle,
+                          borderRadius: BorderRadius.circular(9999),
                           color: _currentPage == index
                               ? AppTheme.primaryColor
                               : AppTheme.dividerColor,
@@ -155,7 +190,9 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                   ElevatedButton(
                     onPressed: _nextPage,
                     child: Text(
-                      _currentPage == _steps.length - 1 ? l10n.onboardingButtonStart : l10n.onboardingButtonNext,
+                      _currentPage == _steps.length - 1
+                          ? l10n.onboardingButtonStart
+                          : l10n.onboardingButtonNext,
                     ),
                   ),
                 ],
@@ -168,14 +205,23 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
   }
 }
 
-class _OnboardingStep {
-  final String title;
-  final String subtitle;
-  final IconData icon;
+class _StepAction {
+  const _StepAction({required this.label, required this.onPressed});
 
+  final String label;
+  final VoidCallback onPressed;
+}
+
+class _OnboardingStep {
   const _OnboardingStep({
     required this.title,
     required this.subtitle,
     required this.icon,
+    this.actions = const [],
   });
+
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final List<_StepAction> actions;
 }

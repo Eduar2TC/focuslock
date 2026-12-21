@@ -69,8 +69,7 @@ class FocusAccessibilityService : AccessibilityService() {
         if (event == null) return
         if (!isBlockingActive) return
 
-        if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED ||
-            event.eventType == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) {
+        if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
 
             val packageName = event.packageName?.toString() ?: return
 
@@ -102,8 +101,9 @@ class FocusAccessibilityService : AccessibilityService() {
         instance = this
 
         serviceInfo = serviceInfo.apply {
-            eventTypes = AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED or
-                    AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED
+            // Only window-state changes matter (app switches). Content
+            // changes fire on every scroll and burn battery for nothing.
+            eventTypes = AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
             feedbackType = AccessibilityServiceInfo.FEEDBACK_GENERIC
             flags = AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS
             notificationTimeout = 500

@@ -1,0 +1,223 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:focuslock/core/database/app_database.dart' hide FocusSession;
+import 'package:focuslock/core/services/active_run_store.dart';
+import 'package:focuslock/core/services/native_focus_service.dart';
+import 'package:focuslock/features/apps/data/repositories/app_repository.dart';
+import 'package:focuslock/features/focus/data/repositories/focus_session_repository.dart';
+import 'package:focuslock/features/focus/domain/entities/focus_session.dart';
+import 'package:focuslock/features/focus/domain/usecases/pomodoro_engine.dart';
+import 'package:focuslock/features/focus/presentation/controllers/focus_session_controller.dart';
+import 'package:focuslock/features/settings/data/repositories/settings_repository.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class _RecordingNativeService extends NativeFocusService {
+  final List<({List<String> packages, bool allowEmergencyExit})>
+      blockingCalls = [];
+  int updateNotificationCalls = 0;
+
+  @override
+  Future<void> startBlocking(List<String> packageNames,
+      {bool allowEmergencyExit = false}) async {
+    blockingCalls.add(
+        (packages: packageNames, allowEmergencyExit: allowEmergencyExit));
+  }
+
+  @override
+  Future<void> stopBlocking() async {}
+
+  @override
+  Future<void> startForegroundService(String title, String body) async {}
+
+  @override
+  Future<void> updateNotification(String title, String body) async {
+    updateNotificationCalls++;
+  }
+
+  @override
+  Future<void> stopForegroundService() async {}
+
+  @override
+  Future<void> playAlert(
+      {required bool soundEnabled, required bool vibrationEnabled}) async {}
+}
+
+// A single shared instance: constructing AppDatabase more than once makes
+// drift warn about potential race conditions even with lazy connections.
+final _sharedDatabase = AppDatabase();
+
+class _InMemorySessionRepository extends FocusSessionRepository {
+  _InMemorySessionRepository()
+      // LazyDatabase never opens a connection because this fake overrides
+      // every method the controller calls; it only satisfies the type.
+      : super(_sharedDatabase);
+
+  final List<FocusSession> saved = [];
+
+  @override
+  Future<int> saveSession(FocusSession session) async {
+    saved.add(session);
+    return saved.length;
+  }
+
+  @override
+  Future<void> updateSession(FocusSession session, {int? rowId}) async {
+    saved.add(session);
+  }
+
+  @override
+  Future<void> invalidateActiveSessions() async {}
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  late _RecordingNativeService native;
+  late _InMemorySessionRepository repository;
+  late FocusSessionController controller;
+  late PomodoroEngine engine;
+  late ActiveRunStore runStore;
+
+  Future<void> buildController({
+    String enforcementLevel = 'normal',
+    bool allowEmergencyExit = false,
+  }) async {
+    SharedPreferences.setMockInitialValues({
+      'enforcementLevel': enforcementLevel,
+      'allowEmergencyExit': allowEmergencyExit,
+      'cycles': 4,
+    });
+    final prefs = await SharedPreferences.getInstance();
+    native = _RecordingNativeService();
+    repository = _InMemorySessionRepository();
+    engine = PomodoroEngine();
+    runStore = ActiveRunStore(prefs);
+    controller = FocusSessionController(
+      engine,
+      SettingsRepository(prefs),
+      AppRepository(prefs),
+      native,
+      repository,
+      runStore,
+    );
+  }
+
+  tearDown(() {
+    controller.dispose();
+  });
+
+  group('strict mode enforcement', () {
+    test('startSession never enables emergency exit in strict mode', () async {
+      // Bypass toggle is ON but the session is strict: the guard must win.
+      await buildController(
+          enforcementLevel: 'strict', allowEmergencyExit: true);
+
+      controller.prepareSession('Deep work', durationMinutes: 25);
+      controller.startSession();
+      await Future<void>.delayed(Duration.zero);
+
+      expect(native.blockingCalls, hasLength(1));
+      expect(native.blockingCalls.single.allowEmergencyExit, isFalse);
+    });
+
+    test('recoverSession never enables emergency exit in strict mode',
+        () async {
+      await buildController(
+          enforcementLevel: 'strict', allowEmergencyExit: true);
+
+      controller.prepareSession('Deep work', durationMinutes: 25);
+      controller.startSession();
+      await Future<void>.delayed(Duration.zero);
+
+      // Simulate the user returning to /focus mid-session.
+      controller.recoverSession();
+      await Future<void>.delayed(Duration.zero);
+
+      expect(native.blockingCalls, hasLength(2));
+      expect(
+        native.blockingCalls[1].allowEmergencyExit,
+        isFalse,
+        reason:
+            'recoverSession re-armed blocking with the raw setting, bypassing strict mode',
+      );
+    });
+
+    test('normal mode keeps the user bypass preference', () async {
+      await buildController(
+          enforcementLevel: 'normal', allowEmergencyExit: true);
+
+      controller.prepareSession('Deep work', durationMinutes: 25);
+      controller.startSession();
+      await Future<void>.delayed(Duration.zero);
+
+      expect(native.blockingCalls.single.allowEmergencyExit, isTrue);
+    });
+  });
+
+  group('cancel hardening', () {
+    test('cancel after completion does not throw and clears the snapshot',
+        () async {
+      await buildController();
+
+      controller.prepareSession('Deep work', durationMinutes: 25);
+      controller.startSession();
+      await Future<void>.delayed(Duration.zero);
+      expect(runStore.read(), isNotNull);
+
+      engine.complete();
+      await Future<void>.delayed(Duration.zero);
+
+      // Session already completed: cancel must swallow the invalid
+      // transition instead of surfacing an unhandled async error, and must
+      // still clear the snapshot.
+      await expectLater(controller.cancel(), completes);
+      expect(runStore.read(), isNull);
+    });
+
+    test('cancel of a running session persists a cancelled row', () async {
+      await buildController();
+
+      controller.prepareSession('Deep work', durationMinutes: 25);
+      controller.startSession();
+      await Future<void>.delayed(Duration.zero);
+
+      await controller.cancel();
+
+      expect(repository.saved, isNotEmpty);
+      expect(repository.saved.last.status, SessionStatus.cancelled);
+      expect(runStore.read(), isNull);
+    });
+  });
+
+  group('blocked attempts', () {
+    test('blocked attempt counter is persisted immediately', () async {
+      await buildController();
+
+      controller.prepareSession('Deep work', durationMinutes: 25);
+      controller.startSession();
+      await Future<void>.delayed(Duration.zero);
+
+      controller.onBlockedAppAttempted('com.instagram.android');
+      await Future<void>.delayed(Duration.zero);
+
+      expect(repository.saved.last.blockedAttemptCount, 1);
+      expect(repository.saved.last.status, SessionStatus.running);
+    });
+  });
+
+  group('notification sync', () {
+    test('phase change from focus to break updates the notification',
+        () async {
+      await buildController();
+
+      controller.prepareSession('Deep work', durationMinutes: 25);
+      controller.startSession();
+      await Future<void>.delayed(Duration.zero);
+
+      final baseline = native.updateNotificationCalls;
+      engine.startBreak(const Duration(minutes: 5));
+      await Future<void>.delayed(Duration.zero);
+
+      expect(native.updateNotificationCalls, greaterThan(baseline));
+    });
+  });
+}

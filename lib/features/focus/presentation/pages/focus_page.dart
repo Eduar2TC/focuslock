@@ -7,6 +7,31 @@ import 'package:focuslock/shared/motion/motion.dart';
 import 'package:focuslock/shared/theme/app_theme.dart';
 import 'package:focuslock/core/extensions/extensions.dart';
 import 'package:focuslock/app/dependencies.dart';
+import 'package:focuslock/features/focus/domain/entities/focus_session_state.dart';
+
+/// Datos que cambian rara vez durante una sesión. La página solo se
+/// reconstruye cuando este record cambia (los records comparan por valor);
+/// el segundero lo pinta únicamente [_TimerRing].
+typedef _FocusView = ({
+  bool active,
+  bool isBreak,
+  bool isPaused,
+  int cycle,
+  int cycles,
+  String task,
+});
+
+_FocusView? _toView(FocusSessionState? s) {
+  if (s == null) return null;
+  return (
+    active: s.session.isActive,
+    isBreak: s.isBreak,
+    isPaused: s.isPaused,
+    cycle: s.currentCycle,
+    cycles: s.session.cycles,
+    task: s.session.task,
+  );
+}
 
 class FocusPage extends ConsumerStatefulWidget {
   const FocusPage({super.key});
@@ -96,68 +121,62 @@ class _FocusPageState extends ConsumerState<FocusPage>
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final sessionState = ref.watch(focusSessionControllerProvider);
+    final view = ref.watch(focusSessionControllerProvider.select(_toView));
 
-    if (sessionState == null) {
+    if (view == null) {
       return const Scaffold(
         backgroundColor: AppTheme.backgroundColor,
         body: Center(child: CircularProgressIndicator()),
       );
     }
 
-    final isBreak = sessionState.isBreak;
-    final settings = ref.read(settingsRepositoryProvider);
-    final isStrict = settings.enforcementLevel == 'strict';
+    final isStrict = ref.watch(enforcementLevelProvider) == 'strict';
     final blockedCount =
         ref.read(appRepositoryProvider).getActiveBlockedPackages().length;
 
-    final remaining =
-        isBreak ? sessionState.breakRemaining : sessionState.remaining;
-    final fraction = isBreak
-        ? (sessionState.breakTotal.inSeconds <= 0
-            ? 0.0
-            : sessionState.breakRemaining.inSeconds /
-                sessionState.breakTotal.inSeconds)
-        : (sessionState.session.plannedDuration.inSeconds <= 0
-            ? 0.0
-            : sessionState.remaining.inSeconds /
-                sessionState.session.plannedDuration.inSeconds);
-
-    return Scaffold(
-      backgroundColor: AppTheme.backgroundColor,
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
-          child: Column(
-            children: [
-              const SizedBox(height: 16),
-              _buildModeChip(l10n, isStrict, sessionState.currentCycle,
-                  sessionState.session.cycles),
-              const Spacer(),
-              _FocusRing(
-                fraction: fraction,
-                child: _FocusRing(
-                fraction: fraction,
-                child: _buildTimerCenter(
-                  l10n,
-                  remaining,
-                  isBreak,
-                  sessionState.isPaused,
-                  isStrict,
+    // Mientras la sesión está activa, "atrás" no abandona la pantalla
+    // directamente: en estricto se ignora; en estándar pide confirmación.
+    return PopScope(
+      canPop: !view.active,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop || isStrict) return;
+        _confirmLeave(l10n);
+      },
+      child: Scaffold(
+        backgroundColor: AppTheme.backgroundColor,
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: Column(
+              children: [
+                const SizedBox(height: 16),
+                _buildModeChip(l10n, isStrict, view.cycle, view.cycles),
+                // El anillo se adapta al espacio disponible (alto y ancho),
+                // así no desborda en pantallas bajas.
+                Expanded(
+                  child: LayoutBuilder(
+                    builder: (context, box) {
+                      final size = math.min(
+                        320.0,
+                        math.min(box.maxWidth, box.maxHeight),
+                      );
+                      return Center(
+                        child: _TimerRing(size: size, isStrict: isStrict),
+                      );
+                    },
+                  ),
                 ),
-              ),
-              ),
-              const Spacer(),
-              _buildTaskContext(l10n, sessionState.session.task, blockedCount),
-              const SizedBox(height: 28),
-              PhaseSwitcher(
-                phase: isBreak ? 'break' : 'focus',
-                child: isBreak
-                    ? _buildBreakActions(l10n)
-                    : _buildControls(l10n, sessionState.isPaused),
-              ),
-              const SizedBox(height: 16),
-            ],
+                _buildTaskContext(l10n, view.task, blockedCount),
+                const SizedBox(height: 28),
+                PhaseSwitcher(
+                  phase: view.isBreak ? 'break' : 'focus',
+                  child: view.isBreak
+                      ? _buildBreakActions(l10n)
+                      : _buildControls(l10n, view.isPaused, isStrict),
+                ),
+                const SizedBox(height: 16),
+              ],
+            ),
           ),
         ),
       ),
@@ -219,88 +238,6 @@ class _FocusPageState extends ConsumerState<FocusPage>
     );
   }
 
-  Widget _buildTimerCenter(
-    AppLocalizations l10n,
-    Duration remaining,
-    bool isBreak,
-    bool isPaused,
-    bool isStrict,
-  ) {
-    // "Modo restringido" solo en estricto; en estándar no se muestra nada.
-    final String? stateLabel = isBreak
-        ? l10n.focusBreakTime
-        : (isStrict ? l10n.focusRestrictedMode : null);
-
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        PhaseSwitcher(
-          phase: isBreak ? 'break' : 'focus',
-          child: Icon(
-            isBreak ? Icons.coffee_rounded : Icons.lock_rounded,
-            size: 26,
-            color: isBreak ? AppTheme.tertiaryColor : AppTheme.primaryColor,
-          ),
-        ),
-        const SizedBox(height: 6),
-        Semantics(
-          label: remaining.formatted,
-          excludeSemantics: true,
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              remaining.timerFormatted,
-              maxLines: 1,
-              softWrap: false,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontFamily: AppTheme.fontFamily,
-                fontSize: 64,
-                height: 1.05,
-                fontWeight: FontWeight.w600,
-                letterSpacing: -1.5,
-                color: AppTheme.onSurface,
-                fontFeatures: [FontFeature.tabularFigures()],
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 10),
-        PhaseSwitcher(
-          phase: isBreak ? 'break' : (isStrict ? 'strict' : 'focus'),
-          child: stateLabel == null
-              ? const SizedBox.shrink()
-              : Text(
-                  stateLabel,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontFamily: AppTheme.fontFamily,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 1.6,
-                    color: isBreak
-                        ? AppTheme.tertiaryColor
-                        : AppTheme.onSurfaceVariant,
-                  ),
-                ),
-        ),
-        if (isPaused) ...[
-          const SizedBox(height: 6),
-          Text(
-            l10n.focusPausedLabel,
-            style: const TextStyle(
-              fontFamily: AppTheme.fontFamily,
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 1.6,
-              color: AppTheme.warningColor,
-            ),
-          ),
-        ],
-      ],
-    );
-  }
- 
   Widget _buildTaskContext(
       AppLocalizations l10n, String task, int blockedCount) {
     return Column(
@@ -322,12 +259,16 @@ class _FocusPageState extends ConsumerState<FocusPage>
               color: AppTheme.secondaryColor,
             ),
             const SizedBox(width: 6),
-            Text(
-              checkedMessage(l10n, blockedCount),
-              style: const TextStyle(
-                fontFamily: AppTheme.fontFamily,
-                fontSize: 13,
-                color: AppTheme.onSurfaceVariant,
+            Flexible(
+              child: Text(
+                blockedCount == 0
+                    ? l10n.focusNoAppsBlocked
+                    : l10n.focusLockedDownCount(blockedCount),
+                style: const TextStyle(
+                  fontFamily: AppTheme.fontFamily,
+                  fontSize: 13,
+                  color: AppTheme.onSurfaceVariant,
+                ),
               ),
             ),
           ],
@@ -336,21 +277,12 @@ class _FocusPageState extends ConsumerState<FocusPage>
     );
   }
 
-  String checkedMessage(AppLocalizations l10n, int blockedCount) {
-    return blockedCount == 0
-        ? l10n.focusNoAppsBlocked
-        : l10n.focusLockedDownCount(blockedCount);
-  }
-
-
-  Widget _buildControls(AppLocalizations l10n, bool isPaused) {
+  Widget _buildControls(AppLocalizations l10n, bool isPaused, bool isStrict) {
     final controller = ref.read(focusSessionControllerProvider.notifier);
     final settings = ref.read(settingsRepositoryProvider);
     // Strict sessions never allow cancelling, regardless of the stored
     // settings value (which the Settings screen may have changed).
-    final allowCancel = settings.enforcementLevel == 'strict'
-        ? false
-        : settings.allowCancelSession;
+    final allowCancel = isStrict ? false : settings.allowCancelSession;
 
     return Column(
       children: [
@@ -385,7 +317,7 @@ class _FocusPageState extends ConsumerState<FocusPage>
             onPressed: () => _showEndSessionSheet(l10n),
             style: TextButton.styleFrom(
               foregroundColor: AppTheme.outlineColor,
-              visualDensity: VisualDensity.compact,
+              minimumSize: const Size(0, 40),
             ),
             icon: const Icon(Icons.power_settings_new_rounded, size: 15),
             label: Text(l10n.focusEndSessionEarly),
@@ -425,6 +357,31 @@ class _FocusPageState extends ConsumerState<FocusPage>
     }
   }
 
+  /// Botón "atrás" en modo estándar: la sesión sigue corriendo en segundo
+  /// plano y se puede reanudar desde Inicio.
+  Future<void> _confirmLeave(AppLocalizations l10n) async {
+    final leave = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.focusExitDialogTitle),
+        content: Text(l10n.focusExitDialogContent),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(l10n.focusExitDialogStay),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(l10n.focusExitDialogExit),
+          ),
+        ],
+      ),
+    );
+    if (leave == true && mounted) {
+      context.go('/home');
+    }
+  }
+
   void _showEndSessionSheet(AppLocalizations l10n) {
     showModalBottomSheet<void>(
       context: context,
@@ -433,7 +390,7 @@ class _FocusPageState extends ConsumerState<FocusPage>
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (context) {
+      builder: (sheetContext) {
         return Padding(
           padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
           child: Column(
@@ -452,13 +409,13 @@ class _FocusPageState extends ConsumerState<FocusPage>
               const SizedBox(height: 14),
               Text(
                 l10n.focusSheetTitle,
-                style: Theme.of(context).textTheme.headlineSmall,
+                style: Theme.of(sheetContext).textTheme.headlineSmall,
               ),
               const SizedBox(height: 6),
               Text(
                 l10n.focusSheetBody,
                 textAlign: TextAlign.center,
-                style: Theme.of(context)
+                style: Theme.of(sheetContext)
                     .textTheme
                     .bodySmall
                     ?.copyWith(fontSize: 13),
@@ -470,7 +427,7 @@ class _FocusPageState extends ConsumerState<FocusPage>
                     child: SizedBox(
                       height: 48,
                       child: OutlinedButton(
-                        onPressed: () => Navigator.pop(context),
+                        onPressed: () => Navigator.pop(sheetContext),
                         style: OutlinedButton.styleFrom(
                           backgroundColor: AppTheme.surfaceContainerHighest,
                           side: BorderSide.none,
@@ -485,10 +442,12 @@ class _FocusPageState extends ConsumerState<FocusPage>
                       height: 48,
                       child: FilledButton(
                         onPressed: () {
-                          Navigator.pop(context);
+                          Navigator.pop(sheetContext);
                           _safeCall(() => ref
                               .read(focusSessionControllerProvider.notifier)
                               .cancel());
+                          // `context` es el del State (no el del sheet, que
+                          // ya se cerró).
                           context.go('/home');
                         },
                         style: FilledButton.styleFrom(
@@ -509,48 +468,165 @@ class _FocusPageState extends ConsumerState<FocusPage>
   }
 }
 
-class _FocusRing extends StatelessWidget {
-  const _FocusRing({required this.fraction, required this.child});
+/// Único widget que se reconstruye cada segundo.
+class _TimerRing extends ConsumerWidget {
+  const _TimerRing({required this.size, required this.isStrict});
 
+  final double size;
+  final bool isStrict;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context)!;
+    final s = ref.watch(focusSessionControllerProvider);
+    if (s == null) return const SizedBox.shrink();
+
+    final isBreak = s.isBreak;
+    final remaining = isBreak ? s.breakRemaining : s.remaining;
+    final total = isBreak ? s.breakTotal : s.session.plannedDuration;
+    final fraction =
+        total.inSeconds <= 0 ? 0.0 : remaining.inSeconds / total.inSeconds;
+
+    return _FocusRing(
+      size: size,
+      fraction: fraction,
+      child: _TimerCenter(
+        l10n: l10n,
+        remaining: remaining,
+        isBreak: isBreak,
+        isPaused: s.isPaused,
+        isStrict: isStrict,
+      ),
+    );
+  }
+}
+
+class _TimerCenter extends StatelessWidget {
+  const _TimerCenter({
+    required this.l10n,
+    required this.remaining,
+    required this.isBreak,
+    required this.isPaused,
+    required this.isStrict,
+  });
+
+  final AppLocalizations l10n;
+  final Duration remaining;
+  final bool isBreak;
+  final bool isPaused;
+  final bool isStrict;
+
+  @override
+  Widget build(BuildContext context) {
+    // "Modo restringido" solo en estricto; en estándar no se muestra nada.
+    final String? stateLabel = isBreak
+        ? l10n.focusBreakTime
+        : (isStrict ? l10n.focusRestrictedMode : null);
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        PhaseSwitcher(
+          phase: isBreak ? 'break' : 'focus',
+          child: Icon(
+            isBreak ? Icons.coffee_rounded : Icons.lock_rounded,
+            size: 26,
+            color: isBreak ? AppTheme.tertiaryColor : AppTheme.primaryColor,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Semantics(
+          label: remaining.formatted,
+          excludeSemantics: true,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              remaining.timerFormatted,
+              maxLines: 1,
+              softWrap: false,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontFamily: AppTheme.fontFamily,
+                fontSize: 64,
+                height: 1.05,
+                fontWeight: FontWeight.w600,
+                letterSpacing: -1.5,
+                color: AppTheme.onSurface,
+                fontFeatures: [FontFeature.tabularFigures()],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        PhaseSwitcher(
+          phase: isBreak ? 'break' : (isStrict ? 'strict' : 'focus'),
+          child: stateLabel == null
+              ? const SizedBox.shrink()
+              : FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    stateLabel,
+                    maxLines: 1,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontFamily: AppTheme.fontFamily,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 1.6,
+                      color: isBreak
+                          ? AppTheme.tertiaryColor
+                          : AppTheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+        ),
+        if (isPaused) ...[
+          const SizedBox(height: 6),
+          Text(
+            l10n.focusPausedLabel,
+            style: const TextStyle(
+              fontFamily: AppTheme.fontFamily,
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1.6,
+              color: AppTheme.warningColor,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// Un solo CustomPaint dibuja fondo, pista y progreso; el contenido va como
+/// `child` (sin Stack).
+class _FocusRing extends StatelessWidget {
+  const _FocusRing({
+    required this.size,
+    required this.fraction,
+    required this.child,
+  });
+
+  final double size;
   final double fraction;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
-    final maxSize = math.min(320.0, MediaQuery.sizeOf(context).width - 56);
-    final size = math.max(240.0, maxSize);
-
     return SizedBox(
       width: size,
       height: size,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Container(
-            width: size - 24,
-            height: size - 24,
-            decoration: BoxDecoration(
-              color: AppTheme.primaryColor.withValues(alpha: 0.05),
-              shape: BoxShape.circle,
-            ),
-          ),
-          SizedBox(
-            width: size,
-            height: size,
-            child: CustomPaint(
-              painter: _RingPainter(
-                fraction: fraction.clamp(0.0, 1.0),
-                trackColor:
-                    AppTheme.surfaceContainerHigh.withValues(alpha: 0.6),
-                progressColor: AppTheme.primaryContainer,
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: child,
-          ),
-        ],
+      child: CustomPaint(
+        painter: _RingPainter(
+          fraction: fraction.clamp(0.0, 1.0),
+          trackColor: AppTheme.surfaceContainerHigh.withValues(alpha: 0.6),
+          progressColor: AppTheme.primaryContainer,
+          fillColor: AppTheme.primaryColor.withValues(alpha: 0.05),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 28),
+          child: Center(child: child),
+        ),
       ),
     );
   }
@@ -561,17 +637,26 @@ class _RingPainter extends CustomPainter {
     required this.fraction,
     required this.trackColor,
     required this.progressColor,
+    required this.fillColor,
   });
 
   final double fraction;
   final Color trackColor;
   final Color progressColor;
+  final Color fillColor;
 
   @override
   void paint(Canvas canvas, Size size) {
     const strokeWidth = 8.0;
     final center = size.center(Offset.zero);
-    final radius = (size.longestSide - strokeWidth - 8) / 2;
+    final radius = (size.shortestSide - strokeWidth - 8) / 2;
+
+    // Disco de fondo, ligeramente más pequeño que el anillo.
+    canvas.drawCircle(
+      center,
+      (size.shortestSide - 24) / 2,
+      Paint()..color = fillColor,
+    );
 
     final track = Paint()
       ..style = PaintingStyle.stroke
@@ -584,19 +669,19 @@ class _RingPainter extends CustomPainter {
       ..strokeWidth = strokeWidth
       ..strokeCap = StrokeCap.round
       ..color = progressColor;
-    final sweep = 2 * math.pi * fraction;
     canvas.drawArc(
       Rect.fromCircle(center: center, radius: radius),
       -math.pi / 2,
-      sweep,
+      2 * math.pi * fraction,
       false,
       progress,
     );
   }
 
   @override
-  bool shouldRepaint(_RingPainter oldDelegate) =>
-      oldDelegate.fraction != fraction ||
-      oldDelegate.trackColor != trackColor ||
-      oldDelegate.progressColor != progressColor;
+  bool shouldRepaint(_RingPainter old) =>
+      old.fraction != fraction ||
+      old.trackColor != trackColor ||
+      old.progressColor != progressColor ||
+      old.fillColor != fillColor;
 }
