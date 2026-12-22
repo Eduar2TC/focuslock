@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:focuslock/core/database/app_database.dart' hide FocusSession;
+import 'package:focuslock/core/models/app_models.dart';
 import 'package:focuslock/core/services/native_focus_service.dart';
 import 'package:focuslock/core/services/active_run_store.dart';
 import 'package:focuslock/features/settings/data/repositories/settings_repository.dart';
@@ -79,6 +80,10 @@ final focusSessionControllerProvider =
     ref.read(activeRunStoreProvider),
     onSessionPersisted: () =>
         ref.read(sessionsRevisionProvider.notifier).state++,
+    onBlockingChanged: (status, error) {
+      ref.read(blockingStatusProvider.notifier).state = status;
+      ref.read(blockingErrorProvider.notifier).state = error;
+    },
   );
 });
 
@@ -119,6 +124,16 @@ final statisticsProvider = FutureProvider<StatisticsData>((ref) async {
 /// Latest blocked-app attempt reported by the native bridge, used by the
 /// blocked-app intervention page.
 final blockedAppAttemptProvider = StateProvider<String?>((ref) => null);
+
+/// Effective blocking state reported by the native side (ADR-002).
+/// The controller updates it after every arm/disarm and on resume; the UI
+/// reads it to decide whether it may claim the phone is locked down.
+final blockingStatusProvider =
+    StateProvider<BlockingStatus>((ref) => BlockingStatus.unknown);
+
+/// Last error from the blocking path (ADR-005). Null when the last arm or
+/// disarm succeeded. The UI shows it instead of claiming blocking.
+final blockingErrorProvider = StateProvider<String?>((ref) => null);
 
 // Provider for onboarding status - uses the future from sharedPreferencesProvider
 final hasCompletedOnboardingProvider = FutureProvider<bool>((ref) async {

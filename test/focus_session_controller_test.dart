@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:focuslock/core/database/app_database.dart' hide FocusSession;
+import 'package:focuslock/core/models/app_models.dart';
 import 'package:focuslock/core/services/active_run_store.dart';
 import 'package:focuslock/core/services/native_focus_service.dart';
 import 'package:focuslock/features/apps/data/repositories/app_repository.dart';
@@ -14,16 +15,38 @@ class _RecordingNativeService extends NativeFocusService {
   final List<({List<String> packages, bool allowEmergencyExit})>
       blockingCalls = [];
   int updateNotificationCalls = 0;
+  bool failStartBlocking = false;
+  bool armed = false;
 
   @override
   Future<void> startBlocking(List<String> packageNames,
-      {bool allowEmergencyExit = false}) async {
+      {bool allowEmergencyExit = false,
+      String? sessionId,
+      String? task}) async {
+    if (failStartBlocking) {
+      throw Exception('Failed to start blocking: service not connected');
+    }
     blockingCalls.add(
         (packages: packageNames, allowEmergencyExit: allowEmergencyExit));
+    armed = true;
   }
 
   @override
-  Future<void> stopBlocking() async {}
+  Future<void> stopBlocking() async {
+    armed = false;
+  }
+
+  @override
+  Future<BlockingStatus> getBlockingStatus() async {
+    return BlockingStatus(
+      armed: armed,
+      serviceBound: true,
+      permissionEnabled: true,
+      packages: blockingCalls.isEmpty ? const [] : blockingCalls.last.packages,
+      allowEmergencyExit:
+          blockingCalls.isEmpty ? false : blockingCalls.last.allowEmergencyExit,
+    );
+  }
 
   @override
   Future<void> startForegroundService(String title, String body) async {}
@@ -80,6 +103,16 @@ void main() {
   late FocusSessionController controller;
   late PomodoroEngine engine;
   late ActiveRunStore runStore;
+  late SharedPreferences prefs;
+
+  Future<void> _seedBlockedApp() async {
+    await AppRepository(prefs).addBlockedApp(
+      const BlockedApp(
+        packageName: 'com.facebook.lite',
+        appName: 'Lite',
+      ),
+    );
+  }
 
   Future<void> buildController({
     String enforcementLevel = 'normal',
@@ -90,7 +123,7 @@ void main() {
       'allowEmergencyExit': allowEmergencyExit,
       'cycles': 4,
     });
-    final prefs = await SharedPreferences.getInstance();
+    prefs = await SharedPreferences.getInstance();
     native = _RecordingNativeService();
     repository = _InMemorySessionRepository();
     engine = PomodoroEngine();
@@ -222,6 +255,140 @@ void main() {
       await Future<void>.delayed(Duration.zero);
 
       expect(native.updateNotificationCalls, greaterThan(baseline));
+    });
+  });
+
+  group('blocking status and errors', () {
+    test('startSession exposes the effective blocking status', () async {
+      await buildController();
+      await _seedBlockedApp();
+
+      controller.prepareSession('Deep work', durationMinutes: 25);
+      await controller.startSession();
+
+      expect(controller.blockingError, isNull);
+      expect(controller.blockingStatus, isNotNull);
+      expect(controller.blockingStatus!.effective, isTrue);
+      expect(controller.blockingStatus!.packages, isNotEmpty);
+    });
+
+    test('startSession records blockingError when the native arm fails',
+        () async {
+      await buildController();
+      native.failStartBlocking = true;
+
+      controller.prepareSession('Deep work', durationMinutes: 25);
+      await controller.startSession();
+
+      expect(controller.blockingError, isNotNull);
+      expect(controller.blockingStatus!.effective, isFalse);
+    });
+
+    test('cancel clears blockingError and reports not armed', () async {
+      await buildController();
+      await _seedBlockedApp();
+
+      controller.prepareSession('Deep work', durationMinutes: 25);
+      await controller.startSession();
+      await controller.cancel();
+
+      expect(controller.blockingError, isNull);
+      expect(controller.blockingStatus!.effective, isFalse);
+    });
+  });
+
+  group('rearmBlocking', () {
+    test('re-arms with the current blocked list while a session is active',
+        () async {
+      await buildController();
+      await _seedBlockedApp();
+
+      controller.prepareSession('Deep work', durationMinutes: 25);
+      await controller.startSession();
+      expect(native.blockingCalls.single.packages, ['com.facebook.lite']);
+
+      // User adds another app mid-session.
+      await AppRepository(prefs).addBlockedApp(
+        const BlockedApp(packageName: 'com.duolingo', appName: 'Duolingo'),
+      );
+      await controller.rearmBlocking();
+
+      expect(native.blockingCalls.last.packages,
+          containsAll(['com.facebook.lite', 'com.duolingo']));
+    });
+
+    test('does nothing when no session is active', () async {
+      await buildController();
+      await _seedBlockedApp();
+
+      await controller.rearmBlocking();
+
+      expect(native.blockingCalls, isEmpty);
+    });
+  });
+
+  group('strict mode fail-closed', () {
+    test('aborts a strict session when blocking cannot be armed', () async {
+      await buildController(enforcementLevel: 'strict');
+      await _seedBlockedApp();
+      native.failStartBlocking = true;
+
+      controller.prepareSession('Deep work', durationMinutes: 25);
+      await controller.startSession();
+
+      expect(controller.state!.session.isCancelled, isTrue);
+      expect(controller.blockingError, isNotNull);
+    });
+
+    test('keeps a normal session running when blocking cannot be armed',
+        () async {
+      await buildController(enforcementLevel: 'normal');
+      await _seedBlockedApp();
+      native.failStartBlocking = true;
+
+      controller.prepareSession('Deep work', durationMinutes: 25);
+      await controller.startSession();
+
+      expect(controller.state!.session.isCancelled, isFalse);
+      expect(controller.blockingError, isNotNull);
+    });
+
+    test('keeps a strict session running when blocking is effective',
+        () async {
+      await buildController(enforcementLevel: 'strict');
+      await _seedBlockedApp();
+
+      controller.prepareSession('Deep work', durationMinutes: 25);
+      await controller.startSession();
+
+      expect(controller.state!.session.isCancelled, isFalse);
+      expect(controller.blockingError, isNull);
+    });
+  });
+
+  group('strict mode pause', () {
+    test('pause is ignored in strict mode', () async {
+      await buildController(enforcementLevel: 'strict');
+
+      controller.prepareSession('Deep work', durationMinutes: 25);
+      await controller.startSession();
+
+      controller.pause();
+      await Future<void>.delayed(Duration.zero);
+
+      expect(controller.state!.isPaused, isFalse);
+    });
+
+    test('pause works in normal mode', () async {
+      await buildController(enforcementLevel: 'normal');
+
+      controller.prepareSession('Deep work', durationMinutes: 25);
+      await controller.startSession();
+
+      controller.pause();
+      await Future<void>.delayed(Duration.zero);
+
+      expect(controller.state!.isPaused, isTrue);
     });
   });
 }

@@ -7,6 +7,7 @@ import 'package:focuslock/shared/motion/motion.dart';
 import 'package:focuslock/shared/theme/app_theme.dart';
 import 'package:focuslock/core/extensions/extensions.dart';
 import 'package:focuslock/app/dependencies.dart';
+import 'package:focuslock/core/models/app_models.dart';
 import 'package:focuslock/features/focus/domain/entities/focus_session_state.dart';
 
 /// Datos que cambian rara vez durante una sesión. La página solo se
@@ -64,6 +65,8 @@ class _FocusPageState extends ConsumerState<FocusPage>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _checkBlockedAppAttempt();
+      // Permissions may have been revoked while we were in the background.
+      ref.read(focusSessionControllerProvider.notifier).refreshBlockingStatus();
     }
   }
 
@@ -82,7 +85,17 @@ class _FocusPageState extends ConsumerState<FocusPage>
           .read(focusSessionControllerProvider.notifier)
           .onBlockedAppAttempted(packageName);
       if (mounted) {
-        context.push('/blocked-app');
+        // Only push once: every blocked attempt used to stack another
+        // /blocked-app route, so returning to focus took N taps.
+        // currentConfiguration.uri ignores imperative (push) matches, so read
+        // the last leaf route's matched location instead.
+        final last = GoRouter.of(context)
+            .routerDelegate
+            .currentConfiguration
+            .lastOrNull;
+        if (last?.matchedLocation != '/blocked-app') {
+          context.push('/blocked-app');
+        }
       }
     } catch (_) {
       // Ignore bridge errors while running in a non-Android environment.
@@ -102,7 +115,15 @@ class _FocusPageState extends ConsumerState<FocusPage>
           sessionState.session.isCancelled) {
         // Never restart a session that already ended.
       } else {
-        controller.startSession();
+        await controller.startSession();
+        // Strict mode aborts the session when blocking could not be armed.
+        // Send the user to the permissions gate instead of a dead timer.
+        final after = ref.read(focusSessionControllerProvider);
+        if (mounted &&
+            after?.session.isCancelled == true &&
+            controller.blockingError != null) {
+          context.go('/permissions');
+        }
       }
       return;
     }
@@ -131,8 +152,9 @@ class _FocusPageState extends ConsumerState<FocusPage>
     }
 
     final isStrict = ref.watch(enforcementLevelProvider) == 'strict';
-    final blockedCount =
-        ref.read(appRepositoryProvider).getActiveBlockedPackages().length;
+    final blockingStatus = ref.watch(blockingStatusProvider);
+    final blockingError = ref.watch(blockingErrorProvider);
+    final blockedCount = blockingStatus.packages.length;
 
     // Mientras la sesión está activa, "atrás" no abandona la pantalla
     // directamente: en estricto se ignora; en estándar pide confirmación.
@@ -166,7 +188,13 @@ class _FocusPageState extends ConsumerState<FocusPage>
                     },
                   ),
                 ),
-                _buildTaskContext(l10n, view.task, blockedCount),
+                _buildTaskContext(
+                  l10n,
+                  view.task,
+                  blockedCount,
+                  blockingStatus,
+                  blockingError,
+                ),
                 const SizedBox(height: 28),
                 PhaseSwitcher(
                   phase: view.isBreak ? 'break' : 'focus',
@@ -239,7 +267,37 @@ class _FocusPageState extends ConsumerState<FocusPage>
   }
 
   Widget _buildTaskContext(
-      AppLocalizations l10n, String task, int blockedCount) {
+    AppLocalizations l10n,
+    String task,
+    int blockedCount,
+    BlockingStatus status,
+    String? blockingError,
+  ) {
+    final effective = status.effective;
+    final withExit = effective && status.allowEmergencyExit;
+    final String label;
+    if (withExit) {
+      label = l10n.focusBlockingWithExit;
+    } else if (effective) {
+      label = blockedCount == 0
+          ? l10n.focusNoAppsBlocked
+          : l10n.focusLockedDownCount(blockedCount);
+    } else if (!status.permissionEnabled) {
+      label = l10n.focusBlockingInactiveReason(
+        l10n.focusBlockingReasonPermission,
+      );
+    } else if (!status.serviceBound) {
+      label = l10n.focusBlockingInactiveReason(
+        l10n.focusBlockingReasonService,
+      );
+    } else if (blockingError != null) {
+      label = l10n.focusBlockingInactiveReason(
+        l10n.focusBlockingReasonError,
+      );
+    } else {
+      label = l10n.focusBlockingInactive;
+    }
+
     return Column(
       children: [
         Text(
@@ -253,21 +311,25 @@ class _FocusPageState extends ConsumerState<FocusPage>
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(
-              Icons.verified_user_rounded,
+            Icon(
+              effective
+                  ? Icons.verified_user_rounded
+                  : Icons.gpp_maybe_rounded,
               size: 15,
-              color: AppTheme.secondaryColor,
+              color: effective
+                  ? AppTheme.secondaryColor
+                  : AppTheme.warningColor,
             ),
             const SizedBox(width: 6),
             Flexible(
               child: Text(
-                blockedCount == 0
-                    ? l10n.focusNoAppsBlocked
-                    : l10n.focusLockedDownCount(blockedCount),
-                style: const TextStyle(
+                label,
+                style: TextStyle(
                   fontFamily: AppTheme.fontFamily,
                   fontSize: 13,
-                  color: AppTheme.onSurfaceVariant,
+                  color: effective
+                      ? AppTheme.onSurfaceVariant
+                      : AppTheme.warningColor,
                 ),
               ),
             ),
@@ -286,31 +348,42 @@ class _FocusPageState extends ConsumerState<FocusPage>
 
     return Column(
       children: [
-        SizedBox(
-          width: double.infinity,
-          height: 56,
-          child: FilledButton.icon(
-            onPressed: () => _safeCall(
-              () => isPaused ? controller.resume() : controller.pause(),
+        if (!isStrict)
+          SizedBox(
+            width: double.infinity,
+            height: 56,
+            child: FilledButton.icon(
+              onPressed: () => _safeCall(
+                () => isPaused ? controller.resume() : controller.pause(),
+              ),
+              style: FilledButton.styleFrom(
+                backgroundColor: isPaused
+                    ? AppTheme.primaryContainer
+                    : AppTheme.surfaceContainerHigh,
+                foregroundColor:
+                    isPaused ? AppTheme.onPrimaryContainer : AppTheme.onSurface,
+                shape: const StadiumBorder(),
+              ),
+              icon: Icon(
+                isPaused ? Icons.play_arrow_rounded : Icons.pause_rounded,
+                size: 20,
+                color: isPaused
+                    ? AppTheme.onPrimaryContainer
+                    : AppTheme.primaryColor,
+              ),
+              label: Text(isPaused ? l10n.focusResume : l10n.focusPause),
             ),
-            style: FilledButton.styleFrom(
-              backgroundColor: isPaused
-                  ? AppTheme.primaryContainer
-                  : AppTheme.surfaceContainerHigh,
-              foregroundColor:
-                  isPaused ? AppTheme.onPrimaryContainer : AppTheme.onSurface,
-              shape: const StadiumBorder(),
+          )
+        else
+          Text(
+            l10n.focusPauseDisabledStrict,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontFamily: AppTheme.fontFamily,
+              fontSize: 12,
+              color: AppTheme.onSurfaceVariant,
             ),
-            icon: Icon(
-              isPaused ? Icons.play_arrow_rounded : Icons.pause_rounded,
-              size: 20,
-              color: isPaused
-                  ? AppTheme.onPrimaryContainer
-                  : AppTheme.primaryColor,
-            ),
-            label: Text(isPaused ? l10n.focusResume : l10n.focusPause),
           ),
-        ),
         if (allowCancel) ...[
           const SizedBox(height: 12),
           TextButton.icon(

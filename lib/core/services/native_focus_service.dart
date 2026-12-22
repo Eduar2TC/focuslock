@@ -44,11 +44,15 @@ class NativeFocusService {
   }
 
   Future<void> startBlocking(List<String> packageNames,
-      {bool allowEmergencyExit = false}) async {
+      {bool allowEmergencyExit = false,
+      String? sessionId,
+      String? task}) async {
     try {
       await _channel.invokeMethod('startBlocking', {
         'packages': packageNames,
         'allowEmergencyExit': allowEmergencyExit,
+        'sessionId': sessionId,
+        'task': task,
       });
     } on PlatformException catch (e) {
       throw Exception('Failed to start blocking: ${e.message}');
@@ -60,6 +64,18 @@ class NativeFocusService {
       await _channel.invokeMethod('stopBlocking');
     } on PlatformException catch (e) {
       throw Exception('Failed to stop blocking: ${e.message}');
+    }
+  }
+
+  /// Effective blocking state from the native side. Throws when the bridge is
+  /// unavailable so callers can distinguish "not armed" from "unknown".
+  Future<BlockingStatus> getBlockingStatus() async {
+    try {
+      final result = await _channel.invokeMethod<Map>('getBlockingStatus');
+      if (result == null) return BlockingStatus.unknown;
+      return BlockingStatus.fromMap(Map<String, dynamic>.from(result));
+    } on PlatformException catch (e) {
+      throw Exception('Failed to get blocking status: ${e.message}');
     }
   }
 

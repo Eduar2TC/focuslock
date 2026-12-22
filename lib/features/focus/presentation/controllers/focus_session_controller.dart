@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:focuslock/core/utils/score_calculator.dart';
+import 'package:focuslock/core/models/app_models.dart';
 import 'package:focuslock/features/focus/domain/entities/focus_session.dart';
 import 'package:focuslock/features/focus/domain/entities/focus_session_state.dart';
 import 'package:focuslock/features/focus/domain/entities/state_machine.dart';
@@ -25,6 +26,10 @@ class FocusSessionController extends StateNotifier<FocusSessionState?> {
   /// historial/estadísticas se recalculen con datos ya persistidos.
   final void Function()? _onSessionPersisted;
 
+  /// Se invoca cuando cambia el estado efectivo de bloqueo o el último error
+  /// del camino de bloqueo, para que la UI reaccione (ADR-002/ADR-005).
+  final void Function(BlockingStatus status, String? error)? _onBlockingChanged;
+
   StreamSubscription<FocusSessionState>? _stateSubscription;
 
   bool _sessionSaved = false;
@@ -39,6 +44,23 @@ class FocusSessionController extends StateNotifier<FocusSessionState?> {
   /// avisa "vuelve a enfocar", porque ya está mirando la pantalla.
   bool _skippingBreak = false;
 
+  /// Último error del camino de bloqueo. Null cuando el último armado o
+  /// liberación salió bien. La UI lo usa para no afirmar bloqueo (ADR-005).
+  String? _blockingError;
+  String? get blockingError => _blockingError;
+
+  /// Estado efectivo reportado por el lado nativo. Null hasta la primera
+  /// consulta.
+  BlockingStatus? _blockingStatus;
+  BlockingStatus? get blockingStatus => _blockingStatus;
+
+  void _emitBlocking() {
+    _onBlockingChanged?.call(
+      _blockingStatus ?? BlockingStatus.unknown,
+      _blockingError,
+    );
+  }
+
   FocusSessionController(
     this._engine,
     this._settings,
@@ -47,7 +69,9 @@ class FocusSessionController extends StateNotifier<FocusSessionState?> {
     this._sessionRepository,
     this._runStore, {
     void Function()? onSessionPersisted,
+    void Function(BlockingStatus status, String? error)? onBlockingChanged,
   })  : _onSessionPersisted = onSessionPersisted,
+        _onBlockingChanged = onBlockingChanged,
         super(null) {
     _stateSubscription = _engine.stateStream.listen((sessionState) {
       if (!mounted) return;
@@ -170,6 +194,8 @@ class FocusSessionController extends StateNotifier<FocusSessionState?> {
     _persistedRowId = null;
     _skippingBreak = false;
     _lastNotifiedMinute = null;
+    _blockingError = null;
+    _blockingStatus = null;
     _runStore.clear();
     final session = FocusSession(
       id: DateTime.now().millisecondsSinceEpoch.toString(),
@@ -187,7 +213,7 @@ class FocusSessionController extends StateNotifier<FocusSessionState?> {
     );
   }
 
-  void startSession() async {
+  Future<void> startSession() async {
     if (state == null) return;
 
     final session = state!.session;
@@ -202,11 +228,45 @@ class FocusSessionController extends StateNotifier<FocusSessionState?> {
 
     _writeRunSnapshot();
 
+    await _armBlocking(session);
+
+    // Strict mode promises real blocking. If the arm failed or the service is
+    // not bound, do not leave a strict session running unblocked: abort it
+    // and surface the error so the user can fix the permission.
+    if (_isStrictMode && !(_blockingStatus?.effective ?? false)) {
+      final error = _blockingError ?? 'blocking not effective';
+      await cancel();
+      // cancel() disarms and clears the error; restore it so the UI can send
+      // the user to the permissions gate instead of a dead timer.
+      _blockingError = error;
+      _emitBlocking();
+    }
+  }
+
+  /// Arms native blocking and records the outcome. Never swallows an error:
+  /// the UI reads [blockingError] / [blockingStatus] to decide whether it may
+  /// claim the phone is locked down (ADR-005).
+  Future<void> _armBlocking(FocusSession session) async {
     try {
       final blockedApps = _appRepository.getActiveBlockedPackages();
       // Strict sessions never allow bypassing the block at the OS level.
-      await _nativeService.startBlocking(blockedApps,
-          allowEmergencyExit: !_isStrictMode && _settings.allowEmergencyExit);
+      await _nativeService.startBlocking(
+        blockedApps,
+        allowEmergencyExit: !_isStrictMode && _settings.allowEmergencyExit,
+        sessionId: session.id,
+        task: session.task,
+      );
+      _blockingError = null;
+      await _refreshBlockingStatus();
+
+      // Android binds the accessibility service asynchronously after it is
+      // enabled. Give it a short moment to connect so a session started right
+      // after granting the permission is not aborted on a bind delay. This is
+      // an internal retry, not a user-facing wait.
+      for (var i = 0; i < 5 && !(_blockingStatus?.serviceBound ?? false); i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+        await _refreshBlockingStatus();
+      }
 
       await _nativeService.startForegroundService(
         _notificationTitle(),
@@ -217,8 +277,34 @@ class FocusSessionController extends StateNotifier<FocusSessionState?> {
       );
       _lastNotifiedMinute = _minutesOf(state!);
     } catch (e) {
-      // Native service calls failed - session still runs but without blocking
+      _blockingError = e.toString();
+      _blockingStatus = BlockingStatus.unknown;
     }
+    _emitBlocking();
+  }
+
+  Future<void> _refreshBlockingStatus() async {
+    try {
+      _blockingStatus = await _nativeService.getBlockingStatus();
+    } catch (_) {
+      _blockingStatus = BlockingStatus.unknown;
+    }
+  }
+
+  /// Re-reads the effective blocking state (used when the app resumes or the
+  /// user returns from system settings).
+  Future<void> refreshBlockingStatus() async {
+    await _refreshBlockingStatus();
+    _emitBlocking();
+  }
+
+  /// Re-arms native blocking with the current blocked-app list. Called when
+  /// the user edits the list while a session is active: the native side keeps
+  /// the package set it was armed with, so a toggle would otherwise not take
+  /// effect until the next session.
+  Future<void> rearmBlocking() async {
+    if (state == null || !state!.session.isActive) return;
+    await _armBlocking(state!.session);
   }
 
   Future<void> _persistActiveSession() async {
@@ -234,6 +320,8 @@ class FocusSessionController extends StateNotifier<FocusSessionState?> {
   }
 
   void pause() {
+    // Strict mode runs to the end: no pausing (ADR-004).
+    if (_isStrictMode) return;
     _engine.pause();
     _writeRunSnapshot();
   }
@@ -252,12 +340,7 @@ class FocusSessionController extends StateNotifier<FocusSessionState?> {
       // regardless so no stale snapshot or native blocking survives.
     }
     _runStore.clear();
-    try {
-      await _nativeService.stopBlocking();
-      await _nativeService.stopForegroundService();
-    } catch (e) {
-      // Ignore native service errors on cleanup
-    }
+    await _disarmBlocking();
     try {
       final status = _engine.currentState?.session.status;
       if (status == SessionStatus.cancelled) {
@@ -266,6 +349,20 @@ class FocusSessionController extends StateNotifier<FocusSessionState?> {
     } catch (e) {
       // Ignore session persistence errors so cancellation never crashes the UI
     }
+  }
+
+  /// Releases native blocking and the foreground service. Errors are kept in
+  /// [blockingError] instead of being swallowed.
+  Future<void> _disarmBlocking() async {
+    try {
+      await _nativeService.stopBlocking();
+      await _nativeService.stopForegroundService();
+      _blockingError = null;
+      await _refreshBlockingStatus();
+    } catch (e) {
+      _blockingError = e.toString();
+    }
+    _emitBlocking();
   }
 
   Future<void> completeSession() async {
@@ -279,12 +376,7 @@ class FocusSessionController extends StateNotifier<FocusSessionState?> {
           _engine.complete();
         }
         _runStore.clear();
-        try {
-          await _nativeService.stopBlocking();
-          await _nativeService.stopForegroundService();
-        } catch (e) {
-          // Ignore native service errors on cleanup
-        }
+        await _disarmBlocking();
         await _saveSession(SessionStatus.completed);
       } catch (e) {
         // Ignore session persistence errors so completion never crashes the UI
@@ -369,22 +461,7 @@ class FocusSessionController extends StateNotifier<FocusSessionState?> {
     if (state == null) return;
 
     if (state!.session.isActive) {
-      try {
-        // Same rule as startSession/restoreActiveSession: strict sessions
-        // never allow bypassing the block, regardless of the stored setting.
-        await _nativeService.startBlocking(
-            _appRepository.getActiveBlockedPackages(),
-            allowEmergencyExit: !_isStrictMode && _settings.allowEmergencyExit);
-        await _nativeService.startForegroundService(
-          _notificationTitle(),
-          _notificationRecoveringBody(
-            state!.session.task,
-            _minutesOf(state!),
-          ),
-        );
-      } catch (e) {
-        // Ignore native service errors on recovery
-      }
+      await _armBlocking(state!.session);
     }
   }
 
@@ -412,25 +489,7 @@ class FocusSessionController extends StateNotifier<FocusSessionState?> {
 
     _writeRunSnapshot();
 
-    try {
-      await _nativeService.startBlocking(
-        _appRepository.getActiveBlockedPackages(),
-        allowEmergencyExit: !_isStrictMode && _settings.allowEmergencyExit,
-      );
-
-      final engineState = _engine.currentState;
-      await _nativeService.startForegroundService(
-        _notificationTitle(),
-        _notificationRecoveringBody(
-          session.task,
-          engineState != null
-              ? _minutesOf(engineState)
-              : session.plannedDuration.inMinutes,
-        ),
-      );
-    } catch (e) {
-      // Native service calls failed - the in-app session still runs
-    }
+    await _armBlocking(session);
   }
 
   /// Writes the current live phase of the running session so it can be
