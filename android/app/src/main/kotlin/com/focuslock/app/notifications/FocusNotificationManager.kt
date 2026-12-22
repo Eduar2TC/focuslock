@@ -25,6 +25,9 @@ class FocusForegroundService : Service() {
     companion object {
         const val CHANNEL_ID = "focuslock_channel"
         const val CHANNEL_ID_ALERT = "focuslock_alert_channel"
+        // Silent variant: on API 26+ the channel owns sound and vibration, so
+        // the user preference can only be honored by picking a channel.
+        const val CHANNEL_ID_ALERT_SILENT = "focuslock_alert_channel_silent"
         const val NOTIFICATION_ID = 1
         const val NOTIFICATION_ID_ALERT = 2
     }
@@ -77,7 +80,9 @@ class FocusForegroundService : Service() {
 
     private fun createAlertNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(
+            val notificationManager = getSystemService(NotificationManager::class.java)
+
+            val loud = NotificationChannel(
                 CHANNEL_ID_ALERT,
                 "Focus Alerts",
                 NotificationManager.IMPORTANCE_HIGH
@@ -93,9 +98,18 @@ class FocusForegroundService : Service() {
                         .build()
                 )
             }
+            notificationManager.createNotificationChannel(loud)
 
-            val notificationManager = getSystemService(NotificationManager::class.java)
-            notificationManager.createNotificationChannel(channel)
+            val silent = NotificationChannel(
+                CHANNEL_ID_ALERT_SILENT,
+                "Focus Alerts (silent)",
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = "Alerts with sound and vibration turned off in settings"
+                enableVibration(false)
+                setSound(null, null)
+            }
+            notificationManager.createNotificationChannel(silent)
         }
     }
 
@@ -174,7 +188,13 @@ class FocusNotificationManager(private val context: Context) {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val builder = NotificationCompat.Builder(context, FocusForegroundService.CHANNEL_ID_ALERT)
+        val channelId = if (soundEnabled || vibrationEnabled) {
+            FocusForegroundService.CHANNEL_ID_ALERT
+        } else {
+            FocusForegroundService.CHANNEL_ID_ALERT_SILENT
+        }
+
+        val builder = NotificationCompat.Builder(context, channelId)
             .setContentTitle(title)
             .setContentText(body)
             .setSmallIcon(android.R.drawable.ic_lock_lock)
@@ -182,14 +202,17 @@ class FocusNotificationManager(private val context: Context) {
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
 
-        if (soundEnabled) {
-            builder.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION))
-        } else {
-            builder.setSilent(true)
-        }
-
-        if (vibrationEnabled) {
-            builder.setVibrate(longArrayOf(0, 300, 200, 300))
+        // Pre-26 the channel does not exist, so the flags are set on the
+        // notification itself.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            if (soundEnabled) {
+                builder.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION))
+            } else {
+                builder.setSilent(true)
+            }
+            if (vibrationEnabled) {
+                builder.setVibrate(longArrayOf(0, 300, 200, 300))
+            }
         }
 
         val notification = builder.build()
@@ -202,16 +225,19 @@ class FocusNotificationManager(private val context: Context) {
 
     @Suppress("DEPRECATION")
     private fun vibrateDevice() {
+        val pattern = longArrayOf(0, 300, 200, 300)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             val vibratorManager = context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
             vibratorManager?.defaultVibrator?.vibrate(
-                VibrationEffect.createWaveform(longArrayOf(0, 300, 200, 300), -1)
+                VibrationEffect.createWaveform(pattern, -1)
             )
-        } else {
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val vibrator = context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
-            vibrator?.vibrate(
-                VibrationEffect.createWaveform(longArrayOf(0, 300, 200, 300), -1)
-            )
+            vibrator?.vibrate(VibrationEffect.createWaveform(pattern, -1))
+        } else {
+            // API 24-25: VibrationEffect does not exist.
+            val vibrator = context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+            vibrator?.vibrate(pattern, -1)
         }
     }
 

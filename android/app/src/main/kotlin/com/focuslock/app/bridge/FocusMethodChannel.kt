@@ -89,6 +89,7 @@ class FocusMethodChannel(
                         // Set the bypass flag before arming: arming triggers an
                         // immediate foreground check that reads it.
                         FocusAccessibilityService.setAllowEmergencyExit(allowEmergencyExit)
+                        FocusAccessibilityService.setArmedSession(sessionId)
                         FocusAccessibilityService.setBlockingActive(true)
 
                         // The state is persisted above, so the service re-arms
@@ -105,6 +106,7 @@ class FocusMethodChannel(
                     "stopBlocking" -> {
                         BlockingStateStore.clear(activity)
                         FocusAccessibilityService.setBlockedPackages(emptySet())
+                        FocusAccessibilityService.setArmedSession(null)
                         FocusAccessibilityService.setBlockingActive(false)
                         result.success(null)
                     }

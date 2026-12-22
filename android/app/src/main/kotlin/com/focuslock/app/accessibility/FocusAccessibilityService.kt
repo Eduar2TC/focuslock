@@ -6,6 +6,8 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.os.Handler
+import android.os.HandlerThread
 import android.provider.Settings
 import android.text.TextUtils
 import android.util.Log
@@ -23,6 +25,23 @@ class FocusAccessibilityService : AccessibilityService() {
         private var isBlockingActive = false
         private var allowEmergencyExit = false
         private var lastBlockedPackage: String? = null
+
+        /// Session the armed state belongs to. Used to drop a stale persisted
+        /// state whose session already ended (REQ-BLK-33).
+        private var armedSessionId: String? = null
+
+        /// Foreground checks query UsageStats, which can take a few hundred
+        /// milliseconds. Running that on the caller thread (the method channel
+        /// or the service callback) blocks input and the UI, so it is posted
+        /// to a dedicated background thread (REQ-BLK-12).
+        private val workerThread: HandlerThread by lazy {
+            HandlerThread("focuslock-foreground").apply { start() }
+        }
+        private val worker: Handler by lazy { Handler(workerThread.looper) }
+
+        private fun checkForegroundAsync() {
+            worker.post { instance?.checkForegroundApp() }
+        }
 
         fun isRunning(): Boolean = instance != null
 
@@ -63,25 +82,68 @@ class FocusAccessibilityService : AccessibilityService() {
             // armed while a blocked app is already in front (session start,
             // or restore after a kill), nothing would kick the user out, so
             // check the foreground app once right away.
-            if (active) instance?.checkForegroundApp()
+            if (active) checkForegroundAsync()
         }
 
         fun setAllowEmergencyExit(allowed: Boolean) {
             allowEmergencyExit = allowed
         }
 
+        fun setArmedSession(sessionId: String?) {
+            armedSessionId = sessionId
+        }
+
         /**
          * Re-arms the in-memory blocking state from the native persisted
          * state. Called when the service reconnects (process kill, restart)
          * so blocking does not depend on Dart being alive.
+         *
+         * A persisted state whose session already ended is dropped instead of
+         * re-armed: an orphaned block must not trap the user (REQ-BLK-33).
          */
         fun restoreFromStore(context: Context) {
             val state = BlockingStateStore.read(context) ?: return
             if (!state.armed) return
+
+            val sessionId = state.sessionId
+            if (sessionId != null && !isSessionStillActive(context, sessionId)) {
+                Log.d(TAG, "Dropping stale blocking state for session $sessionId")
+                BlockingStateStore.clear(context)
+                return
+            }
+
             blockedPackages = state.packages
             allowEmergencyExit = state.allowEmergencyExit
+            armedSessionId = sessionId
             isBlockingActive = true
-            instance?.checkForegroundApp()
+            checkForegroundAsync()
+        }
+
+        /**
+         * True when [sessionId] still maps to a running or paused row in the
+         * app database. Fails open (returns true) when the database cannot be
+         * read: a missing DB must not silently drop a live block.
+         */
+        private fun isSessionStillActive(context: Context, sessionId: String): Boolean {
+            return try {
+                val db = context.getDatabasePath("focuslock.sqlite3")
+                if (!db.exists()) return true
+                android.database.sqlite.SQLiteDatabase.openDatabase(
+                    db.path, null, android.database.sqlite.SQLiteDatabase.OPEN_READONLY
+                ).use { database ->
+                    database.rawQuery(
+                        "SELECT status FROM focus_sessions WHERE id = ? LIMIT 1",
+                        arrayOf(sessionId)
+                    ).use { cursor ->
+                        if (!cursor.moveToFirst()) return true
+                        val status = cursor.getString(0)
+                        status == "running" || status == "paused" || status == "preparing"
+                    }
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to validate session $sessionId", e)
+                true
+            }
         }
 
         fun currentStatus(context: Context): Map<String, Any?> {
@@ -145,7 +207,11 @@ class FocusAccessibilityService : AccessibilityService() {
     private fun navigateToFocusApp() {
         try {
             val intent = Intent(this, com.focuslock.app.MainActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                // Reuse the single FocusLock task instead of stacking a new one
+                // per interception (ADR-006).
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                    Intent.FLAG_ACTIVITY_SINGLE_TOP
             }
             startActivity(intent)
         } catch (e: Exception) {
@@ -192,7 +258,7 @@ class FocusAccessibilityService : AccessibilityService() {
         // If the service was restarted mid-session while a blocked app was
         // already in front, no window-state event will arrive on its own.
         try {
-            if (isBlockingActive) checkForegroundApp()
+            if (isBlockingActive) checkForegroundAsync()
         } catch (e: Exception) {
             Log.e(TAG, "Failed to check foreground app", e)
         }
