@@ -82,6 +82,11 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           _buildSection(
             l10n.settingsSectionBlocking,
             [
+              // Global mode selector (ADR-003): the mode is global and the
+              // user must be able to see and change it here, not only in the
+              // pre-session screen.
+              _buildModeSelector(l10n),
+              const SizedBox(height: 8),
               _buildSwitchSetting(
                 l10n.settingsAllowBypassBlocking,
                 _settings.allowEmergencyExit,
@@ -262,6 +267,54 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           child: Column(children: children),
         ),
       ],
+    );
+  }
+
+  /// Selector de modo global (ADR-003). El cambio aplica a las próximas
+  /// sesiones; una sesión en curso conserva el modo con el que arrancó.
+  Widget _buildModeSelector(AppLocalizations l10n) {
+    final current = ref.watch(enforcementLevelProvider);
+    final isStrict = current == 'strict';
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            l10n.presessionEnforcementMode,
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
+          const SizedBox(height: 8),
+          SegmentedButton<String>(
+            segments: [
+              ButtonSegment(value: 'normal', label: Text(l10n.modeStandard)),
+              ButtonSegment(value: 'strict', label: Text(l10n.modeStrict)),
+            ],
+            selected: {isStrict ? 'strict' : 'normal'},
+            onSelectionChanged: (selection) async {
+              final mode = selection.first;
+              await _settings.setEnforcementLevel(mode);
+              ref.read(enforcementLevelProvider.notifier).state = mode;
+              if (mounted) setState(() {});
+            },
+          ),
+          const SizedBox(height: 6),
+          Text(
+            isStrict ? l10n.modeStrictDescription : l10n.modeStandardDescription,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: AppTheme.onSurfaceVariant,
+                ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            l10n.settingsModeAppliesNextSession,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: AppTheme.onSurfaceVariant,
+                ),
+          ),
+        ],
+      ),
     );
   }
 

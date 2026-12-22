@@ -21,6 +21,7 @@ class FocusSessionRepository {
         interruptions: Value(session.interruptionCount),
         blockedAttempts: Value(session.blockedAttemptCount),
         score: Value(session.score),
+        enforcementLevel: Value(session.enforcementLevel),
       ),
     );
   }
@@ -44,6 +45,7 @@ class FocusSessionRepository {
         interruptions: Value(session.interruptionCount),
         blockedAttempts: Value(session.blockedAttemptCount),
         score: Value(session.score),
+        enforcementLevel: Value(session.enforcementLevel),
       ),
     );
   }
@@ -89,6 +91,7 @@ class FocusSessionRepository {
       interruptionCount: data.interruptions,
       blockedAttemptCount: data.blockedAttempts,
       score: data.score,
+      enforcementLevel: data.enforcementLevel,
     );
   }
 

@@ -1259,6 +1259,12 @@ abstract class AppLocalizations {
   /// **'No cancel button and no bypass. The session runs until the end.'**
   String get modeStrictDescription;
 
+  /// Explains that the global mode change does not affect a running session
+  ///
+  /// In en, this message translates to:
+  /// **'Applies to the next sessions. A session already running keeps the mode it started with.'**
+  String get settingsModeAppliesNextSession;
+
   /// Recommended mode badge
   ///
   /// In en, this message translates to:

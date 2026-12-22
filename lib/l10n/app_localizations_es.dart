@@ -727,6 +727,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Sin botón de cancelar y sin saltar el bloqueo. La sesión corre hasta el final.';
 
   @override
+  String get settingsModeAppliesNextSession =>
+      'Aplica a las próximas sesiones. Una sesión en curso conserva el modo con el que arrancó.';
+
+  @override
   String get modeRecommended => 'Recomendado';
 
   @override

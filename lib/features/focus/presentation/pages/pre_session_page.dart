@@ -377,6 +377,15 @@ class _PreSessionPageState extends ConsumerState<PreSessionPage> {
           recommended: true,
           onTap: () => _selectMode('strict'),
         ),
+        const SizedBox(height: 8),
+        // El modo es global (ADR-003): cambiarlo aquí lo cambia para las
+        // próximas sesiones, no solo para esta.
+        Text(
+          l10n.settingsModeAppliesNextSession,
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: AppTheme.onSurfaceVariant,
+              ),
+        ),
       ],
     );
   }

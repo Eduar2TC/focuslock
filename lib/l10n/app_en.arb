@@ -898,6 +898,10 @@
     "description": "Strict enforcement mode name"
   },
   "modeStrictDescription": "No cancel button and no bypass. The session runs until the end.",
+  "settingsModeAppliesNextSession": "Applies to the next sessions. A session already running keeps the mode it started with.",
+  "@settingsModeAppliesNextSession": {
+    "description": "Explains that the global mode change does not affect a running session"
+  },
  "@modeStrictDescription": {
     "description": "Strict enforcement mode description"
   },

@@ -723,6 +723,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'No cancel button and no bypass. The session runs until the end.';
 
   @override
+  String get settingsModeAppliesNextSession =>
+      'Applies to the next sessions. A session already running keeps the mode it started with.';
+
+  @override
   String get modeRecommended => 'Recommended';
 
   @override

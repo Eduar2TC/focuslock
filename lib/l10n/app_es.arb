@@ -220,6 +220,7 @@
   "modeStandardDescription": "Puedes terminar la sesión antes de tiempo si lo necesitas. Las salidas anticipadas se guardan como canceladas.",
   "modeStrict": "Estricto",
   "modeStrictDescription": "Sin botón de cancelar y sin saltar el bloqueo. La sesión corre hasta el final.",
+  "settingsModeAppliesNextSession": "Aplica a las próximas sesiones. Una sesión en curso conserva el modo con el que arrancó.",
   "modeRecommended": "Recomendado",
   "presessionStartWithDuration": "Iniciar Enfoque ({min} min)",
   "presessionFaceDownTip": "Poner tu teléfono boca abajo atenuará automáticamente la pantalla.",

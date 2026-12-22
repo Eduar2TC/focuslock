@@ -19,6 +19,12 @@ class FocusSessions extends Table {
   IntColumn get interruptions => integer().withDefault(const Constant(0))();
   IntColumn get blockedAttempts => integer().withDefault(const Constant(0))();
   IntColumn get score => integer().withDefault(const Constant(0))();
+
+  /// Enforcement mode the session was started with ('strict' / 'normal').
+  /// A session keeps its own mode: changing the global setting later must not
+  /// weaken a strict session that is already running (ADR-003).
+  TextColumn get enforcementLevel =>
+      text().withDefault(const Constant('normal'))();
 }
 
 @DriftDatabase(tables: [FocusSessions])
@@ -26,7 +32,17 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+        onCreate: (m) => m.createAll(),
+        onUpgrade: (m, from, to) async {
+          if (from < 2) {
+            await m.addColumn(focusSessions, focusSessions.enforcementLevel);
+          }
+        },
+      );
 
   Future<FocusSession?> getActiveSession() {
     return (select(focusSessions)

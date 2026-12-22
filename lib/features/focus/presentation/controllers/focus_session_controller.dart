@@ -162,7 +162,15 @@ class FocusSessionController extends StateNotifier<FocusSessionState?> {
 
   AppLocalizations? get _l10n => activeAppLocalizations.value;
 
-  bool get _isStrictMode => _settings.enforcementLevel == 'strict';
+  /// Strictness comes from the running session, not from the global setting:
+  /// changing the mode in Settings must not weaken a strict session that is
+  /// already running (ADR-003). Falls back to the setting before a session
+  /// exists.
+  bool get _isStrictMode {
+    final session = state?.session;
+    if (session != null) return session.isStrict;
+    return _settings.enforcementLevel == 'strict';
+  }
 
   String _notificationTitle() {
     return _l10n?.notificationSessionActiveTitle ?? 'Focus Session Active';
@@ -205,6 +213,9 @@ class FocusSessionController extends StateNotifier<FocusSessionState?> {
           Duration(minutes: durationMinutes ?? _settings.focusDuration),
       cycles: _settings.cycles,
       status: SessionStatus.preparing,
+      // Snapshot the mode: the session keeps it even if the global setting
+      // changes while it runs (ADR-003).
+      enforcementLevel: _settings.enforcementLevel,
     );
 
     state = FocusSessionState(
