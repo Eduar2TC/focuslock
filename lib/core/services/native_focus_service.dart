@@ -1,9 +1,30 @@
+import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:focuslock/core/constants/app_constants.dart';
 import 'package:focuslock/core/models/app_models.dart';
 
 class NativeFocusService {
   static const _channel = MethodChannel(AppConstants.channelName);
+
+  /// Emite cuando Android abre la app por una intercepción (REQ-BLK-34).
+  static final StreamController<int> _interceptions =
+      StreamController<int>.broadcast();
+  static Stream<int> get blockedInterceptions => _interceptions.stream;
+
+  static bool _handlerInstalled = false;
+
+  /// Instala el handler del canal para las llamadas nativo → Dart. Se llama
+  /// una vez al arrancar la app.
+  static void installHandler() {
+    if (_handlerInstalled) return;
+    _handlerInstalled = true;
+    _channel.setMethodCallHandler((call) async {
+      if (call.method == 'blockedInterception') {
+        _interceptions.add(1);
+      }
+      return null;
+    });
+  }
 
   Future<List<InstalledApp>> getInstalledApps() async {
     try {
@@ -114,6 +135,17 @@ class NativeFocusService {
       return Map<String, String>.from(result);
     } on PlatformException {
       return null;
+    }
+  }
+
+  /// Consume todas las intercepciones pendientes y devuelve cuántas hubo,
+  /// para contar cada intento y no solo el último (REQ-BLK-35).
+  Future<int> consumeBlockedAttempts() async {
+    try {
+      final result = await _channel.invokeMethod<int>('consumeBlockedAttempts');
+      return result ?? 0;
+    } on PlatformException {
+      return 0;
     }
   }
 

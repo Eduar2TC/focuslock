@@ -83,8 +83,11 @@ class _FocusPageState extends ConsumerState<FocusPage>
       if (!mounted) return;
       ref.read(notificationsEnabledProvider.notifier).state =
           result['notifications'] ?? true;
-    } catch (_) {
-      // Non-Android environment: leave the default (enabled).
+    } catch (e) {
+      // Non-Android environment: leave the default (enabled), but do not
+      // swallow the failure silently (REQ-BLK-21).
+      if (!mounted) return;
+      ref.read(blockingErrorProvider.notifier).state = e.toString();
     }
   }
 
@@ -107,9 +110,14 @@ class _FocusPageState extends ConsumerState<FocusPage>
       // Display the human name; the package is only the fallback.
       final appName = attempt['appName'] ?? packageName;
       ref.read(blockedAppAttemptProvider.notifier).state = appName;
-      ref
+      // Cuenta todas las intercepciones pendientes, no solo la última
+      // (REQ-BLK-35).
+      final count =
+          await ref.read(nativeFocusServiceProvider).consumeBlockedAttempts();
+      if (!mounted) return;
+      await ref
           .read(focusSessionControllerProvider.notifier)
-          .onBlockedAppAttempted(packageName);
+          .onBlockedAppAttempts(count);
       if (mounted) {
         // Only push once: every blocked attempt used to stack another
         // /blocked-app route, so returning to focus took N taps.
@@ -123,8 +131,10 @@ class _FocusPageState extends ConsumerState<FocusPage>
           context.push('/blocked-app');
         }
       }
-    } catch (_) {
-      // Ignore bridge errors while running in a non-Android environment.
+    } catch (e) {
+      // El fallo del puente no puede quedar mudo (REQ-BLK-21).
+      if (!mounted) return;
+      ref.read(blockingErrorProvider.notifier).state = e.toString();
     }
   }
 
@@ -160,8 +170,11 @@ class _FocusPageState extends ConsumerState<FocusPage>
       if (active != null && active.isActive && mounted) {
         await controller.restoreActiveSession(active);
       }
-    } catch (_) {
-      // Ignore restore errors - the user can start a fresh session
+    } catch (e) {
+      // Restore failure is observable: the user can start a fresh session
+      // (REQ-BLK-21).
+      if (!mounted) return;
+      ref.read(blockingErrorProvider.notifier).state = e.toString();
     }
   }
 
@@ -554,11 +567,21 @@ class _FocusPageState extends ConsumerState<FocusPage>
                     child: SizedBox(
                       height: 48,
                       child: FilledButton(
-                        onPressed: () {
+                        onPressed: () async {
                           Navigator.pop(sheetContext);
-                          _safeCall(() => ref
-                              .read(focusSessionControllerProvider.notifier)
-                              .cancel());
+                          // Esperar el desarme antes de navegar: si falla, el
+                          // error queda visible (REQ-LIFE-14).
+                          try {
+                            await ref
+                                .read(focusSessionControllerProvider.notifier)
+                                .cancel();
+                          } catch (e) {
+                            if (mounted) {
+                              ref.read(blockingErrorProvider.notifier).state =
+                                  e.toString();
+                            }
+                          }
+                          if (!mounted) return;
                           // `context` es el del State (no el del sheet, que
                           // ya se cerró).
                           context.go('/home');

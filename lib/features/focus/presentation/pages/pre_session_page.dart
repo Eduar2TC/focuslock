@@ -464,6 +464,9 @@ class _PreSessionPageState extends ConsumerState<PreSessionPage> {
     try {
       final controller = ref.read(focusSessionControllerProvider.notifier);
       controller.prepareSession(task, durationMinutes: _selectedDuration);
+      // Un intento de la sesión anterior no puede aparecer en la nueva
+      // (REQ-BLK-35).
+      ref.read(blockedAppAttemptProvider.notifier).state = null;
       if (!mounted) return;
       context.push('/focus');
     } catch (e) {

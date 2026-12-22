@@ -473,6 +473,16 @@ class FocusSessionController extends StateNotifier<FocusSessionState?> {
     _persistLiveState();
   }
 
+  /// Cuenta las intercepciones pendientes que el nativo acumuló. Un slot
+  /// único perdía los intentos rápidos (REQ-BLK-35).
+  Future<void> onBlockedAppAttempts(int count) async {
+    if (state == null || count <= 0) return;
+    for (var i = 0; i < count; i++) {
+      _engine.recordBlockedAttempt();
+    }
+    await _persistLiveState();
+  }
+
   /// Persists the engine's live state (status + counters) immediately so a
   /// pause/resume or a blocked attempt survives a process kill instead of
   /// only being written when the session ends. Keeps the real status:

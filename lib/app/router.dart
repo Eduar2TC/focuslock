@@ -50,14 +50,6 @@ class StartupRouteNotifier extends ChangeNotifier {
       return;
     }
 
-    var strict = false;
-    try {
-      strict =
-          _ref.read(settingsRepositoryProvider).enforcementLevel == 'strict';
-    } catch (_) {
-      strict = false;
-    }
-
     FocusSession? activeSession;
     try {
       final repository = _ref.read(focusSessionRepositoryProvider);
@@ -67,7 +59,22 @@ class StartupRouteNotifier extends ChangeNotifier {
     }
 
     if (activeSession != null && activeSession.isActive) {
-      _set(strict ? StartupTarget.blockedApp : StartupTarget.focus);
+      // El modo de la sesión manda, no el global (REQ-LIFE-19).
+      final sessionStrict = activeSession.isStrict;
+      // Solo se entra a la página de intervención si hay un intento
+      // pendiente; si no, se muestra el temporizador (REQ-BLK-34).
+      var hasAttempt = false;
+      try {
+        final pending = await _ref
+            .read(nativeFocusServiceProvider)
+            .peekLastBlockedAppAttempt();
+        hasAttempt = pending != null;
+      } catch (_) {
+        hasAttempt = false;
+      }
+      _set(sessionStrict && hasAttempt
+          ? StartupTarget.blockedApp
+          : StartupTarget.focus);
     } else {
       _set(StartupTarget.home);
     }

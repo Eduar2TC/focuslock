@@ -20,11 +20,21 @@ class FocusAccessibilityService : AccessibilityService() {
 
     companion object {
         private const val TAG = "FocusAccessibility"
+
+        /// Extra que marca el intent de intercepción: la UI lo consume para
+        /// abrir la página de intervención sea cual sea la ruta activa
+        /// (REQ-BLK-34).
+        const val EXTRA_FROM_BLOCKING = "fromBlocking"
+
         private var instance: FocusAccessibilityService? = null
         private var blockedPackages: Set<String> = emptySet()
         private var isBlockingActive = false
         private var allowEmergencyExit = false
         private var lastBlockedPackage: String? = null
+
+        /// Intercepciones pendientes desde el último consumo. Un slot único
+        /// perdía los intentos rápidos (REQ-BLK-35).
+        private var pendingAttempts: Int = 0
 
         /// Session the armed state belongs to. Used to drop a stale persisted
         /// state whose session already ended (REQ-BLK-33).
@@ -49,6 +59,20 @@ class FocusAccessibilityService : AccessibilityService() {
             val blocked = lastBlockedPackage
             lastBlockedPackage = null
             return blocked
+        }
+
+        /// Devuelve cuántas intercepciones quedaron pendientes y las consume.
+        fun getAndClearPendingAttempts(): Int {
+            val count = pendingAttempts
+            pendingAttempts = 0
+            return count
+        }
+
+        /// Limpia el intento pendiente. Se llama al terminar la sesión para
+        /// que un intento no se atribuya a la sesión siguiente (REQ-BLK-35).
+        fun clearPendingAttempts() {
+            lastBlockedPackage = null
+            pendingAttempts = 0
         }
 
         /// Reads the pending attempt without consuming it, so the caller can
@@ -201,6 +225,7 @@ class FocusAccessibilityService : AccessibilityService() {
         if (blockedPackages.contains(packageName)) {
             Log.d(TAG, "Blocked app detected: $packageName")
             lastBlockedPackage = packageName
+            pendingAttempts += 1
             if (!allowEmergencyExit) {
                 navigateToFocusApp()
             }
@@ -229,6 +254,10 @@ class FocusAccessibilityService : AccessibilityService() {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or
                     Intent.FLAG_ACTIVITY_CLEAR_TOP or
                     Intent.FLAG_ACTIVITY_SINGLE_TOP
+                // Marca la intercepción: la UI la consume para abrir la
+                // página de intervención aunque la ruta activa sea otra
+                // (REQ-BLK-34).
+                putExtra(EXTRA_FROM_BLOCKING, true)
             }
             startActivity(intent)
         } catch (e: Exception) {

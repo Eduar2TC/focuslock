@@ -26,6 +26,17 @@ class FocusLockApp extends ConsumerWidget {
       }
     });
 
+    // Intercepción desde cualquier ruta (incluido /home): el servicio nativo
+    // avisa por el canal y la UI abre la página de intervención
+    // (REQ-BLK-34).
+    ref.listen<AsyncValue<int>>(blockedInterceptionProvider, (previous, next) {
+      next.whenData((_) {
+        final state = ref.read(focusSessionControllerProvider);
+        if (state != null && state.session.isActive) {
+          router.go('/blocked-app');
+        }
+      });
+    });
     return MaterialApp.router(
       title: 'FocusLock',
       debugShowCheckedModeBanner: false,

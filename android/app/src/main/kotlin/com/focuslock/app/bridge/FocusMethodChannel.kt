@@ -17,6 +17,13 @@ class FocusMethodChannel(
     private val usageManager = AppUsageManager(activity)
     private val notificationManager = FocusNotificationManager(activity)
 
+    /// Avisa a Dart de que la actividad se abrió por una intercepción, para
+    /// que abra la página de intervención sea cual sea la ruta activa
+    /// (REQ-BLK-34).
+    fun notifyBlockedInterception() {
+        channel.invokeMethod("blockedInterception", null)
+    }
+
     fun configure() {
         channel.setMethodCallHandler { call, result ->
             try {
@@ -119,6 +126,9 @@ class FocusMethodChannel(
                         FocusAccessibilityService.setBlockedPackages(emptySet())
                         FocusAccessibilityService.setArmedSession(null)
                         FocusAccessibilityService.setBlockingActive(false)
+                        // Un intento pendiente no puede atribuirse a la sesión
+                        // siguiente (REQ-BLK-35).
+                        FocusAccessibilityService.clearPendingAttempts()
                         result.success(null)
                     }
                     "getBlockingStatus" -> {
@@ -171,6 +181,11 @@ class FocusMethodChannel(
                                 "appName" to appName
                             ))
                         }
+                    }
+                    "consumeBlockedAttempts" -> {
+                        // Consume todas las intercepciones pendientes y devuelve
+                        // cuántas hubo, para contar cada intento (REQ-BLK-35).
+                        result.success(FocusAccessibilityService.getAndClearPendingAttempts())
                     }
                     "startForegroundService" -> {
                         val args = call.arguments as? Map<String, Any>

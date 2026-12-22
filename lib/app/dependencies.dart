@@ -125,6 +125,13 @@ final statisticsProvider = FutureProvider<StatisticsData>((ref) async {
 /// blocked-app intervention page.
 final blockedAppAttemptProvider = StateProvider<String?>((ref) => null);
 
+/// Emite cuando Android abre la app por una intercepción. La UI lo escucha
+/// para abrir la página de intervención sea cual sea la ruta activa
+/// (REQ-BLK-34).
+final blockedInterceptionProvider = StreamProvider<int>((ref) {
+  return NativeFocusService.blockedInterceptions;
+});
+
 /// Effective blocking state reported by the native side (ADR-002).
 /// The controller updates it after every arm/disarm and on resume; the UI
 /// reads it to decide whether it may claim the phone is locked down.

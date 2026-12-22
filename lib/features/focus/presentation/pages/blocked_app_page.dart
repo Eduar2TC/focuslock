@@ -37,8 +37,11 @@ class _BlockedAppPageState extends ConsumerState<BlockedAppPage> {
 
       await ref.read(focusSessionControllerProvider.notifier).restoreActiveSession(active);
       await _consumeAttempt();
-    } catch (_) {
-      // Non-fatal: fall back to the default task/empty state.
+    } catch (e) {
+      // Non-fatal: fall back to the default task/empty state, but the failure
+      // stays observable (REQ-BLK-21).
+      if (!mounted) return;
+      ref.read(blockingErrorProvider.notifier).state = e.toString();
     }
   }
 
@@ -62,11 +65,19 @@ class _BlockedAppPageState extends ConsumerState<BlockedAppPage> {
       // Display the human name; the package is only the fallback.
       final appName = attempt['appName'] ?? packageName;
       ref.read(blockedAppAttemptProvider.notifier).state = appName;
-      ref
+      // Cuenta todas las intercepciones pendientes, no solo la última
+      // (REQ-BLK-35).
+      final count =
+          await ref.read(nativeFocusServiceProvider).consumeBlockedAttempts();
+      if (!mounted) return;
+      await ref
           .read(focusSessionControllerProvider.notifier)
-          .onBlockedAppAttempted(packageName);
-    } catch (_) {
-      // Non-fatal: the card falls back to the generic copy.
+          .onBlockedAppAttempts(count);
+    } catch (e) {
+      // Non-fatal: the card falls back to the generic copy, but the failure
+      // stays observable (REQ-BLK-21).
+      if (!mounted) return;
+      ref.read(blockingErrorProvider.notifier).state = e.toString();
     }
   }
 
@@ -388,9 +399,21 @@ class _BlockedAppPageState extends ConsumerState<BlockedAppPage> {
                 width: double.infinity,
                 height: 48,
                 child: TextButton(
-                  onPressed: () {
+                  onPressed: () async {
                     Navigator.pop(sheetContext);
-                    ref.read(focusSessionControllerProvider.notifier).cancel();
+                    // Esperar el desarme antes de navegar: si falla, el error
+                    // queda visible (REQ-LIFE-14).
+                    try {
+                      await ref
+                          .read(focusSessionControllerProvider.notifier)
+                          .cancel();
+                    } catch (e) {
+                      if (mounted) {
+                        ref.read(blockingErrorProvider.notifier).state =
+                            e.toString();
+                      }
+                    }
+                    if (!mounted) return;
                     context.go('/home');
                   },
                   style: TextButton.styleFrom(
