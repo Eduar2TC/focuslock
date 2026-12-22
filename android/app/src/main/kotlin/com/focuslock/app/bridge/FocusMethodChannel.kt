@@ -4,6 +4,8 @@ import android.app.Activity
 import android.util.Log
 import io.flutter.plugin.common.MethodChannel
 import com.focuslock.app.accessibility.FocusAccessibilityService
+import com.focuslock.app.blocking.BlockingState
+import com.focuslock.app.blocking.BlockingStateStore
 import com.focuslock.app.usage.AppUsageManager
 import com.focuslock.app.notifications.FocusNotificationManager
 
@@ -30,11 +32,16 @@ class FocusMethodChannel(
                     }
                     "hasRequiredPermissions" -> {
                         val hasUsage = usageManager.hasUsageStatsPermission()
-                        val hasAccessibility = FocusAccessibilityService.isPermissionGranted(activity) ||
-                                FocusAccessibilityService.isRunning()
+                        val enabledInSettings =
+                            FocusAccessibilityService.isPermissionGranted(activity)
+                        val running = FocusAccessibilityService.isRunning()
                         result.success(mapOf(
                             "usageStats" to hasUsage,
-                            "accessibility" to hasAccessibility
+                            // Enabled in system settings (the user granted it).
+                            "accessibility" to (enabledInSettings || running),
+                            // Actually bound: the service is connected and can
+                            // intercept. Enabled-but-not-bound cannot block.
+                            "accessibilityRunning" to running
                         ))
                     }
                     "openUsageSettings" -> {
@@ -57,17 +64,52 @@ class FocusMethodChannel(
                             return@setMethodCallHandler
                         }
                         val allowEmergencyExit = args["allowEmergencyExit"] as? Boolean ?: false
-                        FocusAccessibilityService.setBlockedPackages(packages.toSet())
+                        val sessionId = args["sessionId"] as? String
+                        val task = args["task"] as? String
+                        val packagesSet = packages.toSet()
+
+                        // Persist first so a reconnect after a process kill
+                        // can re-arm without Dart (ADR-001).
+                        BlockingStateStore.save(
+                            activity,
+                            BlockingState(
+                                sessionId = sessionId,
+                                armed = true,
+                                packages = packagesSet,
+                                allowEmergencyExit = allowEmergencyExit,
+                                task = task,
+                                notificationTitle = null,
+                                notificationBody = null,
+                                phaseEndAtMs = null,
+                                updatedAt = System.currentTimeMillis()
+                            )
+                        )
+
+                        FocusAccessibilityService.setBlockedPackages(packagesSet)
                         // Set the bypass flag before arming: arming triggers an
                         // immediate foreground check that reads it.
                         FocusAccessibilityService.setAllowEmergencyExit(allowEmergencyExit)
                         FocusAccessibilityService.setBlockingActive(true)
-                        result.success(null)
+
+                        // The state is persisted above, so the service re-arms
+                        // from the store as soon as it connects. Do not fail
+                        // when it is enabled but not bound yet: the user should
+                        // not have to wait for the OS to bind it.
+                        result.success(mapOf(
+                            "armed" to true,
+                            "serviceBound" to FocusAccessibilityService.isRunning(),
+                            "packages" to packagesSet.toList(),
+                            "allowEmergencyExit" to allowEmergencyExit
+                        ))
                     }
                     "stopBlocking" -> {
+                        BlockingStateStore.clear(activity)
                         FocusAccessibilityService.setBlockedPackages(emptySet())
                         FocusAccessibilityService.setBlockingActive(false)
                         result.success(null)
+                    }
+                    "getBlockingStatus" -> {
+                        result.success(FocusAccessibilityService.currentStatus(activity))
                     }
                     "getCurrentForegroundApp" -> {
                         val app = usageManager.getCurrentForegroundApp()
@@ -115,6 +157,7 @@ class FocusMethodChannel(
                         }
                         val title = args["title"] as? String ?: ""
                         val body = args["body"] as? String ?: ""
+                        BlockingStateStore.updateNotification(activity, title, body)
                         notificationManager.updateNotification(title, body)
                         result.success(null)
                     }

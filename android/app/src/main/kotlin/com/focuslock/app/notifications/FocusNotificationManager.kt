@@ -17,6 +17,8 @@ import android.os.VibratorManager
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.focuslock.app.MainActivity
+import com.focuslock.app.accessibility.FocusAccessibilityService
+import com.focuslock.app.blocking.BlockingStateStore
 
 class FocusForegroundService : Service() {
 
@@ -36,11 +38,23 @@ class FocusForegroundService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val title = intent?.getStringExtra("title") ?: "FocusLock"
-        val body = intent?.getStringExtra("body") ?: "Focus session active"
+        val persisted = BlockingStateStore.read(this)
+        val title = intent?.getStringExtra("title")
+            ?: persisted?.notificationTitle
+            ?: "FocusLock"
+        val body = intent?.getStringExtra("body")
+            ?: persisted?.notificationBody
+            ?: "Focus session active"
 
         val notification = createNotification(title, body)
         startForeground(NOTIFICATION_ID, notification)
+
+        // START_STICKY restarts with a null intent after a process kill. In
+        // that case re-arm blocking from the persisted state so the session
+        // does not silently continue unblocked (ADR-001).
+        if (intent == null && persisted != null && persisted.armed) {
+            FocusAccessibilityService.restoreFromStore(this)
+        }
 
         return START_STICKY
     }

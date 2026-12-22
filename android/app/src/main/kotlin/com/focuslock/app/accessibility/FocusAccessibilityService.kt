@@ -10,6 +10,8 @@ import android.provider.Settings
 import android.text.TextUtils
 import android.util.Log
 import android.view.accessibility.AccessibilityEvent
+import com.focuslock.app.blocking.BlockingState
+import com.focuslock.app.blocking.BlockingStateStore
 import com.focuslock.app.usage.AppUsageManager
 
 class FocusAccessibilityService : AccessibilityService() {
@@ -31,25 +33,23 @@ class FocusAccessibilityService : AccessibilityService() {
         }
 
         fun isPermissionGranted(context: Context): Boolean {
-            val componentName = ComponentName(context, FocusAccessibilityService::class.java)
-            val service = componentName.flattenToShortString()
+            val expected = ComponentName(context, FocusAccessibilityService::class.java)
             val enabledServices = Settings.Secure.getString(
                 context.contentResolver,
                 Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
             ) ?: return false
-            Log.d(TAG, "Checking permission - expected: $service")
-            Log.d(TAG, "Enabled services: $enabledServices")
             val colonSplitter = TextUtils.SimpleStringSplitter(':')
             colonSplitter.setString(enabledServices)
             while (colonSplitter.hasNext()) {
-                val componentName = colonSplitter.next()
-                Log.d(TAG, "Found service: $componentName")
-                if (componentName.equals(service, ignoreCase = true)) {
-                    Log.d(TAG, "Permission GRANTED")
+                val raw = colonSplitter.next()
+                // Compare parsed components, not raw strings: the settings value
+                // may use the short form (pkg/.Class) or the long form
+                // (pkg/pkg.Class) for the same service.
+                val parsed = ComponentName.unflattenFromString(raw) ?: continue
+                if (parsed == expected) {
                     return true
                 }
             }
-            Log.d(TAG, "Permission NOT granted")
             return false
         }
 
@@ -68,6 +68,39 @@ class FocusAccessibilityService : AccessibilityService() {
 
         fun setAllowEmergencyExit(allowed: Boolean) {
             allowEmergencyExit = allowed
+        }
+
+        /**
+         * Re-arms the in-memory blocking state from the native persisted
+         * state. Called when the service reconnects (process kill, restart)
+         * so blocking does not depend on Dart being alive.
+         */
+        fun restoreFromStore(context: Context) {
+            val state = BlockingStateStore.read(context) ?: return
+            if (!state.armed) return
+            blockedPackages = state.packages
+            allowEmergencyExit = state.allowEmergencyExit
+            isBlockingActive = true
+            instance?.checkForegroundApp()
+        }
+
+        fun currentStatus(context: Context): Map<String, Any?> {
+            val state = BlockingStateStore.read(context)
+            // Armed is true if the in-memory flag is set or the persisted
+            // state says so: the service re-arms from the store on connect,
+            // so a not-yet-bound service must not look disarmed.
+            val armed = isBlockingActive || (state?.armed == true)
+            val packages = if (isBlockingActive) blockedPackages else (state?.packages ?: emptySet())
+            val exit = if (isBlockingActive) allowEmergencyExit else (state?.allowEmergencyExit ?: false)
+            return mapOf(
+                "armed" to armed,
+                "serviceBound" to isRunning(),
+                "permissionEnabled" to isPermissionGranted(context),
+                "packages" to packages.toList(),
+                "allowEmergencyExit" to exit,
+                "sessionId" to state?.sessionId,
+                "lastError" to null
+            )
         }
     }
 
@@ -99,16 +132,25 @@ class FocusAccessibilityService : AccessibilityService() {
     /// blocked app was already in the foreground when blocking started.
     private fun checkForegroundApp() {
         if (!isBlockingActive) return
-        val foreground = AppUsageManager(this).getCurrentForegroundApp()?.packageName ?: return
+        val foreground = try {
+            AppUsageManager(this).getCurrentForegroundApp()?.packageName
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to read foreground app", e)
+            null
+        } ?: return
         if (foreground == this.packageName) return
         handleForegroundPackage(foreground)
     }
 
     private fun navigateToFocusApp() {
-        val intent = Intent(this, com.focuslock.app.MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        try {
+            val intent = Intent(this, com.focuslock.app.MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            }
+            startActivity(intent)
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to bring FocusLock to front", e)
         }
-        startActivity(intent)
     }
 
     override fun onInterrupt() {
@@ -119,20 +161,41 @@ class FocusAccessibilityService : AccessibilityService() {
         super.onServiceConnected()
         instance = this
 
-        serviceInfo = serviceInfo.apply {
-            // Only window-state changes matter (app switches). Content
-            // changes fire on every scroll and burn battery for nothing.
-            eventTypes = AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
-            feedbackType = AccessibilityServiceInfo.FEEDBACK_GENERIC
-            flags = AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS
-            notificationTimeout = 500
+        // Configure defensively: if anything here throws, Android marks the
+        // service as crashed and the system settings screen shows
+        // "Not working". A failure to configure must not take the service down.
+        try {
+            val info = serviceInfo
+            if (info != null) {
+                // Only window-state changes matter (app switches). Content
+                // changes fire on every scroll and burn battery for nothing.
+                info.eventTypes = AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
+                info.feedbackType = AccessibilityServiceInfo.FEEDBACK_GENERIC
+                info.flags = AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS
+                info.notificationTimeout = 500
+                serviceInfo = info
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to configure service info", e)
         }
 
         Log.d(TAG, "Accessibility service connected")
 
+        // Re-arm from the native persisted state: after a process kill the
+        // companion statics are gone, and Dart may not be running.
+        try {
+            restoreFromStore(this)
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to restore blocking state", e)
+        }
+
         // If the service was restarted mid-session while a blocked app was
         // already in front, no window-state event will arrive on its own.
-        if (isBlockingActive) checkForegroundApp()
+        try {
+            if (isBlockingActive) checkForegroundApp()
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to check foreground app", e)
+        }
     }
 
     override fun onDestroy() {
