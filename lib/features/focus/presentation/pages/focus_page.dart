@@ -17,6 +17,7 @@ typedef _FocusView = ({
   bool active,
   bool isBreak,
   bool isPaused,
+  bool isStrict,
   int cycle,
   int cycles,
   String task,
@@ -28,6 +29,7 @@ _FocusView? _toView(FocusSessionState? s) {
     active: s.session.isActive,
     isBreak: s.isBreak,
     isPaused: s.isPaused,
+    isStrict: s.session.isStrict,
     cycle: s.currentCycle,
     cycles: s.session.cycles,
     task: s.session.task,
@@ -80,7 +82,9 @@ class _FocusPageState extends ConsumerState<FocusPage>
       if (sessionState == null || !sessionState.session.isActive) return;
 
       final packageName = attempt['packageName'] ?? attempt.values.first;
-      ref.read(blockedAppAttemptProvider.notifier).state = packageName;
+      // Display the human name; the package is only the fallback.
+      final appName = attempt['appName'] ?? packageName;
+      ref.read(blockedAppAttemptProvider.notifier).state = appName;
       ref
           .read(focusSessionControllerProvider.notifier)
           .onBlockedAppAttempted(packageName);
@@ -151,7 +155,9 @@ class _FocusPageState extends ConsumerState<FocusPage>
       );
     }
 
-    final isStrict = ref.watch(enforcementLevelProvider) == 'strict';
+    // The running session owns its mode; the global setting only decides the
+    // next session (ADR-003).
+    final isStrict = view.isStrict;
     final blockingStatus = ref.watch(blockingStatusProvider);
     final blockingError = ref.watch(blockingErrorProvider);
     final blockedCount = blockingStatus.packages.length;

@@ -26,21 +26,39 @@ class _BlockedAppPageState extends ConsumerState<BlockedAppPage> {
   /// remaining time, and surface any app that triggered the blocking.
   Future<void> _restoreSession() async {
     final controller = ref.read(focusSessionControllerProvider);
-    if (controller != null && controller.session.isActive) return;
+    if (controller != null && controller.session.isActive) {
+      await _consumeAttempt();
+      return;
+    }
 
     try {
       final active = await ref.read(focusSessionRepositoryProvider).getActiveSession();
       if (active == null || !active.isActive || !mounted) return;
 
       await ref.read(focusSessionControllerProvider.notifier).restoreActiveSession(active);
-
-      final attempt = await ref.read(nativeFocusServiceProvider).getLastBlockedAppAttempt();
-      if (attempt != null && mounted) {
-        final packageName = attempt['packageName'] ?? attempt.values.first;
-        ref.read(blockedAppAttemptProvider.notifier).state = packageName;
-      }
+      await _consumeAttempt();
     } catch (_) {
       // Non-fatal: fall back to the default task/empty state.
+    }
+  }
+
+  /// Reads the pending blocked-app attempt, stores it for the card and
+  /// counts it once. On a cold start this page is the one that mounts, so
+  /// the attempt would otherwise be lost (REQ-BLK-24).
+  Future<void> _consumeAttempt() async {
+    try {
+      final attempt =
+          await ref.read(nativeFocusServiceProvider).getLastBlockedAppAttempt();
+      if (attempt == null || !mounted) return;
+      final packageName = attempt['packageName'] ?? attempt.values.first;
+      // Display the human name; the package is only the fallback.
+      final appName = attempt['appName'] ?? packageName;
+      ref.read(blockedAppAttemptProvider.notifier).state = appName;
+      ref
+          .read(focusSessionControllerProvider.notifier)
+          .onBlockedAppAttempted(packageName);
+    } catch (_) {
+      // Non-fatal: the card falls back to the generic copy.
     }
   }
 
@@ -49,9 +67,16 @@ class _BlockedAppPageState extends ConsumerState<BlockedAppPage> {
     final l10n = AppLocalizations.of(context)!;
     final state = ref.watch(focusSessionControllerProvider);
     final task = state?.session.task ?? l10n.blockedDefaultTask;
-    final remaining = state?.remaining ?? Duration.zero;
+    // The active phase decides the countdown: during a break the focus
+    // remaining is frozen, so showing it would be wrong (REQ-BLK-23).
+    final remaining = state == null
+        ? Duration.zero
+        : (state.isBreak ? state.breakRemaining : state.remaining);
+    final blockedApp = ref.watch(blockedAppAttemptProvider);
     final settings = ref.read(settingsRepositoryProvider);
-    final isStrict = settings.enforcementLevel == 'strict';
+    // The running session owns its mode (ADR-003).
+    final isStrict = state?.session.isStrict ??
+        settings.enforcementLevel == 'strict';
     final allowCancel = isStrict ? false : settings.allowCancelSession;
 
     // In strict mode the system back button must not dismiss the gate; in
@@ -79,7 +104,7 @@ class _BlockedAppPageState extends ConsumerState<BlockedAppPage> {
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 14),
               ),
               const SizedBox(height: 24),
-              _buildIntentionCard(context, l10n, task, remaining),
+              _buildIntentionCard(context, l10n, task, remaining, blockedApp),
               if (isStrict) ...[
                 const SizedBox(height: 12),
                 _buildStrictWarning(context, l10n),
@@ -98,6 +123,7 @@ class _BlockedAppPageState extends ConsumerState<BlockedAppPage> {
     AppLocalizations l10n,
     String task,
     Duration remaining,
+    String? blockedApp,
   ) {
     return Container(
       padding: const EdgeInsets.all(20),
@@ -118,6 +144,27 @@ class _BlockedAppPageState extends ConsumerState<BlockedAppPage> {
               color: AppTheme.onSurfaceVariant,
             ),
           ),
+          if (blockedApp != null) ...[
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                const Icon(Icons.block_rounded,
+                    size: 16, color: AppTheme.warningColor),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    l10n.blockedAppIsLocked(blockedApp),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: AppTheme.warningColor,
+                          fontWeight: FontWeight.w600,
+                        ),
+                  ),
+                ),
+              ],
+            ),
+          ],
           const SizedBox(height: 14),
           Row(
             children: [
