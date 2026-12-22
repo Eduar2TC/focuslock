@@ -42,6 +42,11 @@ class BlockingStatus {
   final String? sessionId;
   final String? lastError;
 
+  /// True when the native side could not be queried at all (bridge failure).
+  /// It is NOT the same as "permission missing": the UI must say so
+  /// (REQ-BLK-36).
+  final bool unknownState;
+
   const BlockingStatus({
     required this.armed,
     required this.serviceBound,
@@ -50,6 +55,7 @@ class BlockingStatus {
     required this.allowEmergencyExit,
     this.sessionId,
     this.lastError,
+    this.unknownState = false,
   });
 
   /// True when blocking is armed, the accessibility permission is granted and
@@ -78,5 +84,6 @@ class BlockingStatus {
     permissionEnabled: false,
     packages: [],
     allowEmergencyExit: false,
+    unknownState: true,
   );
 }

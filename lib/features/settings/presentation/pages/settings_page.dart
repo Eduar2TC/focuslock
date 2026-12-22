@@ -230,6 +230,13 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
 
   Future<void> _deleteAllHistory(AppLocalizations l10n) async {
     try {
+      // Si hay una sesión activa, primero se cancela: si no, el bloqueo
+      // quedaría armado con un sessionId que ya no existe en la DB
+      // (REQ-BLK-41).
+      final controller = ref.read(focusSessionControllerProvider.notifier);
+      if (ref.read(focusSessionControllerProvider)?.session.isActive ?? false) {
+        await controller.cancel();
+      }
       final database = ref.read(databaseProvider);
       await database.delete(database.focusSessions).go();
       ref.read(sessionsRevisionProvider.notifier).state++;

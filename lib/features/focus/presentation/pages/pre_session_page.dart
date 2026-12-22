@@ -459,6 +459,15 @@ class _PreSessionPageState extends ConsumerState<PreSessionPage> {
         context.push('/permissions');
         return;
       }
+    } else {
+      // En estándar se puede iniciar sin permisos, pero el usuario debe
+      // saberlo antes de arrancar, no descubrirlo con el temporizador
+      // corriendo (REQ-PERM-03).
+      if (!await _hasBlockingPermissions()) {
+        if (!mounted) return;
+        final proceed = await _confirmStandardWithoutBlocking();
+        if (proceed != true || !mounted) return;
+      }
     }
 
     try {
@@ -494,6 +503,29 @@ class _PreSessionPageState extends ConsumerState<PreSessionPage> {
       // start a strict session that claims to block (ADR-005).
       return false;
     }
+  }
+
+  /// En estándar se puede iniciar sin bloqueo, pero el usuario debe
+  /// confirmarlo antes de arrancar (REQ-PERM-03).
+  Future<bool?> _confirmStandardWithoutBlocking() {
+    final l10n = AppLocalizations.of(context)!;
+    return showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.presessionStandardNoBlockingTitle),
+        content: Text(l10n.presessionStandardNoBlockingBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(l10n.commonCancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(l10n.presessionStandardNoBlockingContinue),
+          ),
+        ],
+      ),
+    );
   }
 }
 

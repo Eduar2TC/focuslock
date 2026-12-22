@@ -166,7 +166,9 @@ class NativeFocusService {
       await _channel.invokeMethod('updateNotification', {
         'title': title,
         'body': body,
-        if (phaseEndAtMs != null) 'phaseEndAtMs': phaseEndAtMs,
+        // La clave va siempre: null al pausar borra el fin de fase anterior
+        // en el store nativo (REQ-BLK-39).
+        'phaseEndAtMs': phaseEndAtMs,
       });
     } on PlatformException catch (e) {
       throw Exception('Failed to update notification: ${e.message}');

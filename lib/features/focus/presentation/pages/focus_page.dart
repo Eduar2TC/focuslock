@@ -316,13 +316,21 @@ class _FocusPageState extends ConsumerState<FocusPage>
   ) {
     final effective = status.effective;
     final withExit = effective && status.allowEmergencyExit;
+    // 0 apps bloqueadas no es "protegido" (REQ-BLK-37).
+    final protected = effective && blockedCount > 0;
     final String label;
     if (withExit) {
       label = l10n.focusBlockingWithExit;
+    } else if (protected) {
+      label = l10n.focusLockedDownCount(blockedCount);
     } else if (effective) {
-      label = blockedCount == 0
-          ? l10n.focusNoAppsBlocked
-          : l10n.focusLockedDownCount(blockedCount);
+      // Armado y bound pero sin apps: no hay nada que bloquear.
+      label = l10n.focusBlockingNoApps;
+    } else if (status.unknownState) {
+      // El puente no respondió: no es "falta permiso" (REQ-BLK-36).
+      label = l10n.focusBlockingInactiveReason(
+        l10n.focusBlockingReasonUnknown,
+      );
     } else if (!status.permissionEnabled) {
       label = l10n.focusBlockingInactiveReason(
         l10n.focusBlockingReasonPermission,
@@ -353,11 +361,11 @@ class _FocusPageState extends ConsumerState<FocusPage>
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(
-              effective
+              protected
                   ? Icons.verified_user_rounded
                   : Icons.gpp_maybe_rounded,
               size: 15,
-              color: effective
+              color: protected
                   ? AppTheme.secondaryColor
                   : AppTheme.warningColor,
             ),
@@ -368,7 +376,7 @@ class _FocusPageState extends ConsumerState<FocusPage>
                 style: TextStyle(
                   fontFamily: AppTheme.fontFamily,
                   fontSize: 13,
-                  color: effective
+                  color: protected
                       ? AppTheme.onSurfaceVariant
                       : AppTheme.warningColor,
                 ),

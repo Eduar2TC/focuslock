@@ -133,18 +133,23 @@ class FocusAccessibilityService : AccessibilityService() {
             val state = BlockingStateStore.read(context) ?: return
             if (!state.armed) return
 
+            // La validación abre SQLite: no puede correr en el hilo principal
+            // (REQ-BLK-40). Se hace en el worker y se rearma allí.
+            val appContext = context.applicationContext
             val sessionId = state.sessionId
-            if (sessionId != null && !isSessionStillActive(context, sessionId)) {
-                Log.d(TAG, "Dropping stale blocking state for session $sessionId")
-                BlockingStateStore.clear(context)
-                return
+            worker.post {
+                val active = sessionId == null || isSessionStillActive(appContext, sessionId)
+                if (!active) {
+                    Log.d(TAG, "Dropping stale blocking state for session $sessionId")
+                    BlockingStateStore.clear(appContext)
+                    return@post
+                }
+                blockedPackages = state.packages
+                allowEmergencyExit = state.allowEmergencyExit
+                armedSessionId = sessionId
+                isBlockingActive = true
+                checkForegroundAsync()
             }
-
-            blockedPackages = state.packages
-            allowEmergencyExit = state.allowEmergencyExit
-            armedSessionId = sessionId
-            isBlockingActive = true
-            checkForegroundAsync()
         }
 
         /**

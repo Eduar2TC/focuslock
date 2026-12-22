@@ -959,6 +959,24 @@ abstract class AppLocalizations {
   /// **'Add at least one app to block before starting.'**
   String get presessionErrorRequiresApps;
 
+  /// Title of the dialog shown in standard mode when permissions are missing
+  ///
+  /// In en, this message translates to:
+  /// **'Start without blocking?'**
+  String get presessionStandardNoBlockingTitle;
+
+  /// Body of the dialog shown in standard mode when permissions are missing
+  ///
+  /// In en, this message translates to:
+  /// **'FocusLock does not have the permissions it needs to block apps. The session will run, but apps will not be blocked.'**
+  String get presessionStandardNoBlockingBody;
+
+  /// Confirm button for starting a standard session without blocking
+  ///
+  /// In en, this message translates to:
+  /// **'Start anyway'**
+  String get presessionStandardNoBlockingContinue;
+
   /// Empty apps title
   ///
   /// In en, this message translates to:
@@ -1366,6 +1384,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'native error'**
   String get focusBlockingReasonError;
+
+  /// Shown when the native bridge could not be queried at all
+  ///
+  /// In en, this message translates to:
+  /// **'could not check the blocking state'**
+  String get focusBlockingReasonUnknown;
+
+  /// Shown when blocking is armed but the blocked list is empty
+  ///
+  /// In en, this message translates to:
+  /// **'Blocking inactive: no apps selected'**
+  String get focusBlockingNoApps;
 
   /// Shown when allowEmergencyExit is on: attempts are logged, not blocked
   ///

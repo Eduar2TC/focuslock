@@ -195,6 +195,10 @@ class FocusMethodChannel(
                         }
                         val title = args["title"] as? String ?: ""
                         val body = args["body"] as? String ?: ""
+                        // El copy se persiste en el mismo acto de armar: si el
+                        // proceso muere en el primer minuto, el FGS no puede
+                        // caer al copy genérico (REQ-BLK-38).
+                        BlockingStateStore.updateNotification(activity, title, body)
                         notificationManager.startForegroundService(title, body)
                         result.success(null)
                     }
@@ -207,8 +211,11 @@ class FocusMethodChannel(
                         val title = args["title"] as? String ?: ""
                         val body = args["body"] as? String ?: ""
                         BlockingStateStore.updateNotification(activity, title, body)
-                        val phaseEndAtMs = (args["phaseEndAtMs"] as? Number)?.toLong()
-                        if (phaseEndAtMs != null) {
+                        // La clave puede venir presente con valor null al
+                        // pausar: hay que borrar el fin de fase anterior, no
+                        // conservarlo (REQ-BLK-39).
+                        if (args.containsKey("phaseEndAtMs")) {
+                            val phaseEndAtMs = (args["phaseEndAtMs"] as? Number)?.toLong()
                             BlockingStateStore.updatePhaseEnd(activity, phaseEndAtMs)
                         }
                         notificationManager.updateNotification(title, body)

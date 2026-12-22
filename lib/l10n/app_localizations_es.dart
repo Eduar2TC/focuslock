@@ -530,6 +530,16 @@ class AppLocalizationsEs extends AppLocalizations {
       'Añade al menos una app que bloquear antes de comenzar.';
 
   @override
+  String get presessionStandardNoBlockingTitle => '¿Iniciar sin bloqueo?';
+
+  @override
+  String get presessionStandardNoBlockingBody =>
+      'FocusLock no tiene los permisos necesarios para bloquear apps. La sesión correrá, pero las apps no se bloquearán.';
+
+  @override
+  String get presessionStandardNoBlockingContinue => 'Iniciar de todos modos';
+
+  @override
   String get appsEmptyTitle => 'No se encontraron apps';
 
   @override
@@ -794,6 +804,14 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get focusBlockingReasonError => 'error nativo';
+
+  @override
+  String get focusBlockingReasonUnknown =>
+      'no se pudo consultar el estado del bloqueo';
+
+  @override
+  String get focusBlockingNoApps =>
+      'Bloqueo inactivo: no hay apps seleccionadas';
 
   @override
   String get focusBlockingWithExit => 'Bloqueo con salida permitida';
