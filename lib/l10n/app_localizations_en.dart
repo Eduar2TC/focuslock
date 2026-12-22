@@ -106,6 +106,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onboardingButtonStart => 'Get Started';
 
   @override
+  String get onboardingButtonSkip => 'Skip for now';
+
+  @override
+  String get onboardingPermissionsOptionalNote =>
+      'You can skip this now. Strict mode will ask for these permissions before it starts a session.';
+
+  @override
   String get presessionAppbarTitle => 'New Session';
 
   @override
@@ -304,7 +311,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get statsEmptyTodayTitle => 'No sessions today';
+  String get statsEmptyTodayTitle => 'No sessions in the last 30 days';
 
   @override
   String get statsEmptyTodayDescription =>
@@ -500,6 +507,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get permissionsContinue => 'Continue';
 
   @override
+  String get permissionsNotConnected => 'Not connected';
+
+  @override
+  String get permissionsReconnect => 'Reconnect';
+
+  @override
+  String get permissionsRetry => 'Retry';
+
+  @override
+  String get permissionsNotConnectedHint =>
+      'Accessibility is enabled but the service is not connected. Open accessibility settings, turn FocusLock off and on, then retry.';
+
+  @override
   String get presessionErrorRequiresApps =>
       'Add at least one app to block before starting.';
 
@@ -608,7 +628,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String homeBestStreak(int count) {
-    return 'Best: $count days';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Best: $count days',
+      one: 'Best: 1 day',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -739,6 +765,30 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get focusZenPill => 'Put your phone down and dive in.';
+
+  @override
+  String get focusBlockingInactive => 'Blocking inactive';
+
+  @override
+  String focusBlockingInactiveReason(String reason) {
+    return 'Blocking inactive: $reason';
+  }
+
+  @override
+  String get focusBlockingReasonPermission =>
+      'accessibility permission missing';
+
+  @override
+  String get focusBlockingReasonService => 'service not connected';
+
+  @override
+  String get focusBlockingReasonError => 'native error';
+
+  @override
+  String get focusBlockingWithExit => 'Blocking with exit allowed';
+
+  @override
+  String get focusPauseDisabledStrict => 'Strict mode does not allow pausing';
 
   @override
   String get focusEndSessionEarly => 'End session early';

@@ -123,11 +123,21 @@ void main() {
     test('is false with no completed sessions', () {
       final data = computeStatistics(const [], 0, []);
       expect(data.hasAnyCompleted, isFalse);
+      expect(data.hasAnyCompletedEver, isFalse);
     });
 
     test('is true when any session completed in the month window', () {
       final data = computeStatistics([completedOn(today)], 1, []);
       expect(data.hasAnyCompleted, isTrue);
+      expect(data.hasAnyCompletedEver, isTrue);
+    });
+
+    test('hasAnyCompletedEver stays true for history outside the 30-day window', () {
+      // Completed 60 days ago: outside the month window, but the user has
+      // history and should see stats, not the onboarding empty state.
+      final data = computeStatistics([completedOn(today.addDays(-60))], 0, []);
+      expect(data.hasAnyCompleted, isFalse);
+      expect(data.hasAnyCompletedEver, isTrue);
     });
   });
 

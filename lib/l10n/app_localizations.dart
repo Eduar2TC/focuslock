@@ -281,6 +281,18 @@ abstract class AppLocalizations {
   /// **'Get Started'**
   String get onboardingButtonStart;
 
+  /// Skip onboarding; strict mode will still require permissions
+  ///
+  /// In en, this message translates to:
+  /// **'Skip for now'**
+  String get onboardingButtonSkip;
+
+  /// Explains that permissions can be granted later, but strict mode requires them
+  ///
+  /// In en, this message translates to:
+  /// **'You can skip this now. Strict mode will ask for these permissions before it starts a session.'**
+  String get onboardingPermissionsOptionalNote;
+
   /// Pre-session page title
   ///
   /// In en, this message translates to:
@@ -644,7 +656,7 @@ abstract class AppLocalizations {
   /// Empty today title
   ///
   /// In en, this message translates to:
-  /// **'No sessions today'**
+  /// **'No sessions in the last 30 days'**
   String get statsEmptyTodayTitle;
 
   /// Empty today description
@@ -911,6 +923,30 @@ abstract class AppLocalizations {
   /// **'Continue'**
   String get permissionsContinue;
 
+  /// Accessibility is enabled in settings but the service is not bound
+  ///
+  /// In en, this message translates to:
+  /// **'Not connected'**
+  String get permissionsNotConnected;
+
+  /// Re-open accessibility settings to let Android bind the service again
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnect'**
+  String get permissionsReconnect;
+
+  /// Re-check the permission state
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get permissionsRetry;
+
+  /// Explains how to reconnect a crashed accessibility service
+  ///
+  /// In en, this message translates to:
+  /// **'Accessibility is enabled but the service is not connected. Open accessibility settings, turn FocusLock off and on, then retry.'**
+  String get permissionsNotConnectedHint;
+
   /// Snackbar when trying to start a session with no apps to block
   ///
   /// In en, this message translates to:
@@ -1070,7 +1106,7 @@ abstract class AppLocalizations {
   /// Best streak value
   ///
   /// In en, this message translates to:
-  /// **'Best: {count} days'**
+  /// **'{count, plural, =1{Best: 1 day} other{Best: {count} days}}'**
   String homeBestStreak(int count);
 
   /// Streak badge
@@ -1288,6 +1324,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Put your phone down and dive in.'**
   String get focusZenPill;
+
+  /// Shown when the session runs but blocking is not effective
+  ///
+  /// In en, this message translates to:
+  /// **'Blocking inactive'**
+  String get focusBlockingInactive;
+
+  /// Shown when blocking is not effective, with the cause
+  ///
+  /// In en, this message translates to:
+  /// **'Blocking inactive: {reason}'**
+  String focusBlockingInactiveReason(String reason);
+
+  /// Cause: accessibility permission is missing
+  ///
+  /// In en, this message translates to:
+  /// **'accessibility permission missing'**
+  String get focusBlockingReasonPermission;
+
+  /// Cause: accessibility service is not bound
+  ///
+  /// In en, this message translates to:
+  /// **'service not connected'**
+  String get focusBlockingReasonService;
+
+  /// Cause: native blocking call failed
+  ///
+  /// In en, this message translates to:
+  /// **'native error'**
+  String get focusBlockingReasonError;
+
+  /// Shown when allowEmergencyExit is on: attempts are logged, not blocked
+  ///
+  /// In en, this message translates to:
+  /// **'Blocking with exit allowed'**
+  String get focusBlockingWithExit;
+
+  /// Explains why the pause button is unavailable in strict mode
+  ///
+  /// In en, this message translates to:
+  /// **'Strict mode does not allow pausing'**
+  String get focusPauseDisabledStrict;
 
   /// Action to end the session early
   ///

@@ -106,6 +106,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String get onboardingButtonStart => 'Empezar';
 
   @override
+  String get onboardingButtonSkip => 'Omitir por ahora';
+
+  @override
+  String get onboardingPermissionsOptionalNote =>
+      'Puedes omitir esto ahora. El modo estricto te pedirá estos permisos antes de iniciar una sesión.';
+
+  @override
   String get presessionAppbarTitle => 'Nueva Sesion';
 
   @override
@@ -306,7 +313,7 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get statsEmptyTodayTitle => 'Sin sesiones hoy';
+  String get statsEmptyTodayTitle => 'Sin sesiones en los últimos 30 días';
 
   @override
   String get statsEmptyTodayDescription =>
@@ -502,6 +509,19 @@ class AppLocalizationsEs extends AppLocalizations {
   String get permissionsContinue => 'Continuar';
 
   @override
+  String get permissionsNotConnected => 'No conectado';
+
+  @override
+  String get permissionsReconnect => 'Reconectar';
+
+  @override
+  String get permissionsRetry => 'Reintentar';
+
+  @override
+  String get permissionsNotConnectedHint =>
+      'La accesibilidad está activada pero el servicio no está conectado. Abre los ajustes de accesibilidad, desactiva y vuelve a activar FocusLock, y reintenta.';
+
+  @override
   String get presessionErrorRequiresApps =>
       'Añade al menos una app que bloquear antes de comenzar.';
 
@@ -612,7 +632,13 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String homeBestStreak(int count) {
-    return 'Récord: $count días';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Récord: $count días',
+      one: 'Récord: 1 día',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -743,6 +769,29 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get focusZenPill => 'Deja el teléfono y sumérgete.';
+
+  @override
+  String get focusBlockingInactive => 'Bloqueo inactivo';
+
+  @override
+  String focusBlockingInactiveReason(String reason) {
+    return 'Bloqueo inactivo: $reason';
+  }
+
+  @override
+  String get focusBlockingReasonPermission => 'falta permiso de accesibilidad';
+
+  @override
+  String get focusBlockingReasonService => 'servicio no conectado';
+
+  @override
+  String get focusBlockingReasonError => 'error nativo';
+
+  @override
+  String get focusBlockingWithExit => 'Bloqueo con salida permitida';
+
+  @override
+  String get focusPauseDisabledStrict => 'El modo estricto no permite pausar';
 
   @override
   String get focusEndSessionEarly => 'Terminar sesión antes de tiempo';

@@ -55,7 +55,7 @@ class _StatisticsPageState extends ConsumerState<StatisticsPage> {
     AppLocalizations l10n,
     StatisticsData data,
   ) {
-    if (!data.hasAnyCompleted) {
+    if (!data.hasAnyCompletedEver) {
       return _buildEmptyState(context, l10n, data);
     }
 

@@ -277,16 +277,34 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     return SwitchListTile(
       title: Text(label),
       subtitle: lockedByStrict && strictNote != null
-          ? Text(
-              strictNote,
-              style: Theme.of(context).textTheme.bodySmall,
+          ? Row(
+              children: [
+                const Icon(Icons.lock_outline,
+                    size: 14, color: AppTheme.onSurfaceVariant),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    strictNote,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
+              ],
             )
           : null,
       // Show the stored value even when locked: in strict mode the switch is
       // ignored, not off. Rendering `false` made it flip back on later.
       value: value,
       onChanged: lockedByStrict ? null : onChanged,
-      activeThumbColor: AppTheme.primaryColor,
+      // The theme paints the selected state green regardless of enabled, so a
+      // locked switch looked active. Grey it out explicitly while locked.
+      thumbColor: lockedByStrict
+          ? WidgetStateProperty.all(AppTheme.onSurfaceVariant)
+          : null,
+      trackColor: lockedByStrict
+          ? WidgetStateProperty.all(
+              AppTheme.surfaceContainerHighest.withValues(alpha: 0.6))
+          : null,
+      activeThumbColor: lockedByStrict ? null : AppTheme.primaryColor,
     );
   }
 

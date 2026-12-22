@@ -125,6 +125,14 @@
     "description": "Next button on onboarding"
   },
   "onboardingButtonStart": "Get Started",
+  "onboardingButtonSkip": "Skip for now",
+  "@onboardingButtonSkip": {
+    "description": "Skip onboarding; strict mode will still require permissions"
+  },
+  "onboardingPermissionsOptionalNote": "You can skip this now. Strict mode will ask for these permissions before it starts a session.",
+  "@onboardingPermissionsOptionalNote": {
+    "description": "Explains that permissions can be granted later, but strict mode requires them"
+  },
   "@onboardingButtonStart": {
     "description": "Start button on onboarding"
   },
@@ -395,7 +403,7 @@
       "count": {"type": "int"}
     }
   },
-  "statsEmptyTodayTitle": "No sessions today",
+  "statsEmptyTodayTitle": "No sessions in the last 30 days",
   "@statsEmptyTodayTitle": {
     "description": "Empty today title"
   },
@@ -625,6 +633,22 @@
     "description": "All permissions granted message"
   },
   "permissionsContinue": "Continue",
+  "permissionsNotConnected": "Not connected",
+  "@permissionsNotConnected": {
+    "description": "Accessibility is enabled in settings but the service is not bound"
+  },
+  "permissionsReconnect": "Reconnect",
+  "@permissionsReconnect": {
+    "description": "Re-open accessibility settings to let Android bind the service again"
+  },
+  "permissionsRetry": "Retry",
+  "@permissionsRetry": {
+    "description": "Re-check the permission state"
+  },
+  "permissionsNotConnectedHint": "Accessibility is enabled but the service is not connected. Open accessibility settings, turn FocusLock off and on, then retry.",
+  "@permissionsNotConnectedHint": {
+    "description": "Explains how to reconnect a crashed accessibility service"
+  },
   "@permissionsContinue": {
     "description": "Continue button on the permissions gate"
   },
@@ -760,7 +784,7 @@
       "count": {"type": "int"}
     }
   },
-  "homeBestStreak": "Best: {count} days",
+  "homeBestStreak": "{count, plural, =1{Best: 1 day} other{Best: {count} days}}",
   "@homeBestStreak": {
     "description": "Best streak value",
     "placeholders": {
@@ -925,6 +949,38 @@
     }
   },
   "focusZenPill": "Put your phone down and dive in.",
+  "focusBlockingInactive": "Blocking inactive",
+  "@focusBlockingInactive": {
+    "description": "Shown when the session runs but blocking is not effective"
+  },
+  "focusBlockingInactiveReason": "Blocking inactive: {reason}",
+  "@focusBlockingInactiveReason": {
+    "description": "Shown when blocking is not effective, with the cause",
+    "placeholders": {
+      "reason": {"type": "String"}
+    }
+  },
+  "focusBlockingReasonPermission": "accessibility permission missing",
+  "@focusBlockingReasonPermission": {
+    "description": "Cause: accessibility permission is missing"
+  },
+  "focusBlockingReasonService": "service not connected",
+  "@focusBlockingReasonService": {
+    "description": "Cause: accessibility service is not bound"
+  },
+  "focusBlockingReasonError": "native error",
+  "@focusBlockingReasonError": {
+    "description": "Cause: native blocking call failed"
+  },
+  "focusBlockingWithExit": "Blocking with exit allowed",
+  "@focusBlockingWithExit": {
+    "description": "Shown when allowEmergencyExit is on: attempts are logged, not blocked"
+  },
+  "focusPauseDisabledStrict": "Strict mode does not allow pausing",
+  "@focusPauseDisabledStrict": {
+    "description": "Explains why the pause button is unavailable in strict mode"
+  },
+
   "@focusZenPill": {
     "description": "Zen mantra shown during focus"
   },

@@ -95,6 +95,10 @@ class _NavItem extends StatelessWidget {
         button: true,
         selected: selected,
         label: label,
+        // excludeSemantics hides the child's own semantics (icon + text), so
+        // the tap action has to be declared here or TalkBack announces a
+        // button that cannot be activated.
+        onTap: onTap,
         excludeSemantics: true,
         child: InkWell(
           onTap: onTap,

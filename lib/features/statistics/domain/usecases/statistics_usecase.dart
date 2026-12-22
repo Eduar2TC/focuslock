@@ -65,6 +65,7 @@ class StatisticsData {
     required this.today,
     required this.week,
     required this.month,
+    required this.hasAnyCompletedEver,
   });
 
   final int currentStreak;
@@ -81,6 +82,12 @@ class StatisticsData {
   /// True when there is any completed session in the widest window (month
   /// contains week contains today, so month is the sufficient check).
   bool get hasAnyCompleted => month.completed > 0;
+
+  /// True when the user has ever completed a session, even outside the
+  /// 30-day window. The screen uses this to decide between the onboarding
+  /// empty state and the metrics view: a user with history from two months
+  /// ago should still see their stats, not "no sessions".
+  final bool hasAnyCompletedEver;
 
   PeriodData of(StatsPeriod period) {
     switch (period) {
@@ -176,6 +183,7 @@ StatisticsData computeStatistics(
     today: todayData,
     week: weekData,
     month: monthData,
+    hasAnyCompletedEver: completed.isNotEmpty,
   );
 }
 
