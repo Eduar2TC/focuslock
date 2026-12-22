@@ -646,6 +646,10 @@
     "description": "Re-check the permission state"
   },
   "permissionsNotConnectedHint": "Accessibility is enabled but the service is not connected. Open accessibility settings, turn FocusLock off and on, then retry.",
+  "notificationsDisabledHint": "Notifications are turned off for FocusLock. The session still blocks apps, but you will not see the status notification.",
+  "@notificationsDisabledHint": {
+    "description": "Shown when POST_NOTIFICATIONS is denied on API 33+"
+  },
   "@permissionsNotConnectedHint": {
     "description": "Explains how to reconnect a crashed accessibility service"
   },
@@ -1057,10 +1061,6 @@
     "placeholders": {
       "app": {"type": "String"}
     }
-  },
-  "blockedFocusShield": "Scheduled inside your focus shield",
-  "@blockedFocusShield": {
-    "description": "Blocked app card subtitle"
   },
   "blockedStrictActive": "Strict Mode is active",
   "@blockedStrictActive": {

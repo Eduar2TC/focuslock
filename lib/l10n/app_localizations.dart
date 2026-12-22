@@ -947,6 +947,12 @@ abstract class AppLocalizations {
   /// **'Accessibility is enabled but the service is not connected. Open accessibility settings, turn FocusLock off and on, then retry.'**
   String get permissionsNotConnectedHint;
 
+  /// Shown when POST_NOTIFICATIONS is denied on API 33+
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications are turned off for FocusLock. The session still blocks apps, but you will not see the status notification.'**
+  String get notificationsDisabledHint;
+
   /// Snackbar when trying to start a session with no apps to block
   ///
   /// In en, this message translates to:
@@ -1462,12 +1468,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{app} is locked'**
   String blockedAppIsLocked(String app);
-
-  /// Blocked app card subtitle
-  ///
-  /// In en, this message translates to:
-  /// **'Scheduled inside your focus shield'**
-  String get blockedFocusShield;
 
   /// Strict mode warning title
   ///

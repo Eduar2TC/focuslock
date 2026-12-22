@@ -135,6 +135,11 @@ final blockingStatusProvider =
 /// disarm succeeded. The UI shows it instead of claiming blocking.
 final blockingErrorProvider = StateProvider<String?>((ref) => null);
 
+/// True when the notification permission is granted (API 33+). The session
+/// still blocks without it; the UI only warns that the status notification
+/// will not be shown (REQ-BLK-29 / REQ-PERM-09).
+final notificationsEnabledProvider = StateProvider<bool>((ref) => true);
+
 // Provider for onboarding status - uses the future from sharedPreferencesProvider
 final hasCompletedOnboardingProvider = FutureProvider<bool>((ref) async {
   final prefs = await ref.watch(sharedPreferencesProvider.future);

@@ -52,7 +52,8 @@ class _RecordingNativeService extends NativeFocusService {
   Future<void> startForegroundService(String title, String body) async {}
 
   @override
-  Future<void> updateNotification(String title, String body) async {
+  Future<void> updateNotification(String title, String body,
+      {int? phaseEndAtMs}) async {
     updateNotificationCalls++;
   }
 

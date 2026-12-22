@@ -54,6 +54,7 @@ class _FocusPageState extends ConsumerState<FocusPage>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _recoverOrStartSession();
       _checkBlockedAppAttempt();
+      _refreshNotificationPermission();
     });
   }
 
@@ -67,19 +68,40 @@ class _FocusPageState extends ConsumerState<FocusPage>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _checkBlockedAppAttempt();
+      _refreshNotificationPermission();
       // Permissions may have been revoked while we were in the background.
       ref.read(focusSessionControllerProvider.notifier).refreshBlockingStatus();
+    }
+  }
+
+  /// The session blocks without the notification permission; the UI only
+  /// warns that the status notification will not be shown (REQ-BLK-29).
+  Future<void> _refreshNotificationPermission() async {
+    try {
+      final result =
+          await ref.read(nativeFocusServiceProvider).hasRequiredPermissions();
+      if (!mounted) return;
+      ref.read(notificationsEnabledProvider.notifier).state =
+          result['notifications'] ?? true;
+    } catch (_) {
+      // Non-Android environment: leave the default (enabled).
     }
   }
 
   Future<void> _checkBlockedAppAttempt() async {
     if (!mounted) return;
     try {
+      // Peek first: consuming the attempt before knowing there is an active
+      // session would drop it when the session already ended (REQ-BLK-15).
+      final pending =
+          await ref.read(nativeFocusServiceProvider).peekLastBlockedAppAttempt();
+      if (pending == null || !mounted) return;
+      final sessionState = ref.read(focusSessionControllerProvider);
+      if (sessionState == null || !sessionState.session.isActive) return;
+
       final attempt =
           await ref.read(nativeFocusServiceProvider).getLastBlockedAppAttempt();
       if (attempt == null || !mounted) return;
-      final sessionState = ref.read(focusSessionControllerProvider);
-      if (sessionState == null || !sessionState.session.isActive) return;
 
       final packageName = attempt['packageName'] ?? attempt.values.first;
       // Display the human name; the package is only the fallback.
@@ -341,6 +363,18 @@ class _FocusPageState extends ConsumerState<FocusPage>
             ),
           ],
         ),
+        if (!ref.watch(notificationsEnabledProvider)) ...[
+          const SizedBox(height: 6),
+          Text(
+            l10n.notificationsDisabledHint,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontFamily: AppTheme.fontFamily,
+              fontSize: 11,
+              color: AppTheme.warningColor,
+            ),
+          ),
+        ],
       ],
     );
   }

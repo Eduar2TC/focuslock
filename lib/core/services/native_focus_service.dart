@@ -104,6 +104,19 @@ class NativeFocusService {
     }
   }
 
+  /// Reads the pending blocked-app attempt without clearing it, so the caller
+  /// can validate that a session is active before consuming it (REQ-BLK-15).
+  Future<Map<String, String>?> peekLastBlockedAppAttempt() async {
+    try {
+      final result =
+          await _channel.invokeMethod<Map>('peekLastBlockedAppAttempt');
+      if (result == null) return null;
+      return Map<String, String>.from(result);
+    } on PlatformException {
+      return null;
+    }
+  }
+
   Future<void> startForegroundService(String title, String body) async {
     try {
       await _channel.invokeMethod('startForegroundService', {
@@ -115,11 +128,13 @@ class NativeFocusService {
     }
   }
 
-  Future<void> updateNotification(String title, String body) async {
+  Future<void> updateNotification(String title, String body,
+      {int? phaseEndAtMs}) async {
     try {
       await _channel.invokeMethod('updateNotification', {
         'title': title,
         'body': body,
+        if (phaseEndAtMs != null) 'phaseEndAtMs': phaseEndAtMs,
       });
     } on PlatformException catch (e) {
       throw Exception('Failed to update notification: ${e.message}');

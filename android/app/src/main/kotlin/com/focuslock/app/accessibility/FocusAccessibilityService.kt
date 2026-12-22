@@ -51,6 +51,10 @@ class FocusAccessibilityService : AccessibilityService() {
             return blocked
         }
 
+        /// Reads the pending attempt without consuming it, so the caller can
+        /// validate that a session is active before counting it (REQ-BLK-15).
+        fun peekLastBlockedPackage(): String? = lastBlockedPackage
+
         fun isPermissionGranted(context: Context): Boolean {
             val expected = ComponentName(context, FocusAccessibilityService::class.java)
             val enabledServices = Settings.Secure.getString(

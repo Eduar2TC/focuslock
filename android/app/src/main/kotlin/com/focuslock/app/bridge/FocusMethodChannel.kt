@@ -1,6 +1,7 @@
 package com.focuslock.app.bridge
 
 import android.app.Activity
+import android.os.Build
 import android.util.Log
 import io.flutter.plugin.common.MethodChannel
 import com.focuslock.app.accessibility.FocusAccessibilityService
@@ -35,13 +36,23 @@ class FocusMethodChannel(
                         val enabledInSettings =
                             FocusAccessibilityService.isPermissionGranted(activity)
                         val running = FocusAccessibilityService.isRunning()
+                        val notificationsEnabled = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            activity.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) ==
+                                android.content.pm.PackageManager.PERMISSION_GRANTED
+                        } else {
+                            true
+                        }
                         result.success(mapOf(
                             "usageStats" to hasUsage,
                             // Enabled in system settings (the user granted it).
                             "accessibility" to (enabledInSettings || running),
                             // Actually bound: the service is connected and can
                             // intercept. Enabled-but-not-bound cannot block.
-                            "accessibilityRunning" to running
+                            "accessibilityRunning" to running,
+                            // API 33+: the session still blocks without it, but
+                            // the user should know the notification is hidden
+                            // (REQ-BLK-29 / REQ-PERM-09).
+                            "notifications" to notificationsEnabled
                         ))
                     }
                     "openUsageSettings" -> {
@@ -140,6 +151,27 @@ class FocusMethodChannel(
                             ))
                         }
                     }
+                    "peekLastBlockedAppAttempt" -> {
+                        // Same payload as getLastBlockedAppAttempt but leaves the
+                        // attempt pending, so the caller can check for an active
+                        // session before consuming it (REQ-BLK-15).
+                        val packageName = FocusAccessibilityService.peekLastBlockedPackage()
+                        if (packageName == null) {
+                            result.success(null)
+                        } else {
+                            val appName = try {
+                                val pm = activity.packageManager
+                                val appInfo = pm.getApplicationInfo(packageName, 0)
+                                pm.getApplicationLabel(appInfo).toString()
+                            } catch (e: Exception) {
+                                packageName
+                            }
+                            result.success(mapOf(
+                                "packageName" to packageName,
+                                "appName" to appName
+                            ))
+                        }
+                    }
                     "startForegroundService" -> {
                         val args = call.arguments as? Map<String, Any>
                         if (args == null) {
@@ -160,6 +192,10 @@ class FocusMethodChannel(
                         val title = args["title"] as? String ?: ""
                         val body = args["body"] as? String ?: ""
                         BlockingStateStore.updateNotification(activity, title, body)
+                        val phaseEndAtMs = (args["phaseEndAtMs"] as? Number)?.toLong()
+                        if (phaseEndAtMs != null) {
+                            BlockingStateStore.updatePhaseEnd(activity, phaseEndAtMs)
+                        }
                         notificationManager.updateNotification(title, body)
                         result.success(null)
                     }

@@ -522,6 +522,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'La accesibilidad está activada pero el servicio no está conectado. Abre los ajustes de accesibilidad, desactiva y vuelve a activar FocusLock, y reintenta.';
 
   @override
+  String get notificationsDisabledHint =>
+      'Las notificaciones de FocusLock están desactivadas. La sesión sigue bloqueando apps, pero no verás la notificación de estado.';
+
+  @override
   String get presessionErrorRequiresApps =>
       'Añade al menos una app que bloquear antes de comenzar.';
 
@@ -849,9 +853,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String blockedAppIsLocked(String app) {
     return '$app está bloqueada';
   }
-
-  @override
-  String get blockedFocusShield => 'Dentro de tu escudo de enfoque';
 
   @override
   String get blockedStrictActive => 'El Modo Estricto está activo';

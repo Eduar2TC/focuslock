@@ -45,9 +45,18 @@ class FocusForegroundService : Service() {
         val title = intent?.getStringExtra("title")
             ?: persisted?.notificationTitle
             ?: "FocusLock"
-        val body = intent?.getStringExtra("body")
+        val rawBody = intent?.getStringExtra("body")
             ?: persisted?.notificationBody
             ?: "Focus session active"
+
+        // On a START_STICKY restart the persisted copy carries the minutes
+        // from the moment it was written. Recompute them from the phase end
+        // so the notification does not lie after a kill (REQ-BLK-32).
+        val body = if (intent == null) {
+            recomputeRemaining(rawBody, persisted?.phaseEndAtMs)
+        } else {
+            rawBody
+        }
 
         val notification = createNotification(title, body)
         startForeground(NOTIFICATION_ID, notification)
@@ -60,6 +69,23 @@ class FocusForegroundService : Service() {
         }
 
         return START_STICKY
+    }
+
+    /**
+     * Replaces the trailing "N minutos restantes" with the minutes left until
+     * [phaseEndAtMs]. Returns the original body when there is nothing to
+     * recompute (no end timestamp, or the phase already ended).
+     */
+    private fun recomputeRemaining(body: String, phaseEndAtMs: Long?): String {
+        if (phaseEndAtMs == null) return body
+        val remainingMs = phaseEndAtMs - System.currentTimeMillis()
+        if (remainingMs <= 0L) return body
+        val minutes = ((remainingMs + 59_999L) / 60_000L).toInt()
+        val match = Regex("^(.*?)(\\d+)(\\s*(?:minutos?|minutes?)\\s+restantes|\\s*remaining)\\s*$")
+            .find(body) ?: return body
+        val prefix = match.groupValues[1]
+        val suffix = match.groupValues[3]
+        return "$prefix$minutes$suffix"
     }
 
     private fun createNotificationChannel() {

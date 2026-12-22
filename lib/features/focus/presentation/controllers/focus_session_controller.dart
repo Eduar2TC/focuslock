@@ -203,15 +203,25 @@ class FocusSessionController extends StateNotifier<FocusSessionState?> {
 
   /// Keeps the foreground notification in sync with the live phase (focus,
   /// break, paused) so the status bar always shows the real remaining time.
+  /// Also persists the end of the active phase so a START_STICKY restart can
+  /// recompute the remaining time instead of showing a stale copy
+  /// (REQ-BLK-32).
   void _refreshNotification(FocusSessionState sessionState) {
     final body = _notificationRecoveringBody(
       sessionState.session.task,
       _minutesOf(sessionState),
     );
+    final phaseEndAtMs = sessionState.isPaused
+        ? null
+        : DateTime.now().add(_phaseRemaining(sessionState)).millisecondsSinceEpoch;
     _nativeService
-        .updateNotification(_notificationTitle(), body)
+        .updateNotification(_notificationTitle(), body,
+            phaseEndAtMs: phaseEndAtMs)
         .catchError((_) {});
   }
+
+  Duration _phaseRemaining(FocusSessionState s) =>
+      s.isBreak ? s.breakRemaining : s.remaining;
 
   void prepareSession(String task, {int? durationMinutes}) {
     // Nunca pisar una sesión en curso (p. ej. desde un CTA secundario).

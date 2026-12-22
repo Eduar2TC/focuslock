@@ -47,6 +47,14 @@ class _BlockedAppPageState extends ConsumerState<BlockedAppPage> {
   /// the attempt would otherwise be lost (REQ-BLK-24).
   Future<void> _consumeAttempt() async {
     try {
+      // Peek first: only consume when a session is actually active, so an
+      // attempt from a finished session is not counted (REQ-BLK-15).
+      final pending =
+          await ref.read(nativeFocusServiceProvider).peekLastBlockedAppAttempt();
+      if (pending == null || !mounted) return;
+      final sessionState = ref.read(focusSessionControllerProvider);
+      if (sessionState == null || !sessionState.session.isActive) return;
+
       final attempt =
           await ref.read(nativeFocusServiceProvider).getLastBlockedAppAttempt();
       if (attempt == null || !mounted) return;
