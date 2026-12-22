@@ -69,11 +69,13 @@ feature/
 
 ## Motor Pomodoro
 
-El temporizador usa `endTimestamp` como fuente de verdad, no `Timer.periodic`. Esto garantiza precisión después de que Android suspende la app.
+El temporizador usa `endTimestamp` como fuente de verdad del tiempo restante; el `Timer.periodic(1s)` solo dispara el tick y el cálculo. Esto garantiza precisión después de que Android suspende la app.
 
 ```dart
 remaining = endTimestamp - DateTime.now()
 ```
+
+Ver `specs/session-lifecycle.md` para el contrato completo.
 
 ## Máquina de estados
 
@@ -89,10 +91,12 @@ IDLE → PREPARING → FOCUS → PAUSED → FOCUS
 
 | Permiso | Uso |
 |---------|-----|
-| Usage Access | Detectar aplicación en primer plano |
+| Usage Access | Detectar aplicación en primer plano (red de seguridad del bloqueo) |
 | Accessibility Service | Intervenir al abrir app bloqueada |
-| Foreground Service | Mantener sesión activa en background |
+| Foreground Service | Notificación persistente y proceso vivo; el bloqueo se rearma desde estado nativo |
 | Notifications | Notificar estado de sesión |
+
+Ver `specs/permissions.md` y `specs/blocking.md`.
 
 ## Testing
 
