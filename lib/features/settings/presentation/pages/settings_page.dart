@@ -266,11 +266,12 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               ),
         ),
         const SizedBox(height: 12),
-        Container(
-          decoration: BoxDecoration(
-            color: AppTheme.surfaceColor,
-            borderRadius: BorderRadius.circular(12),
-          ),
+        // Material (not a colored Container) so ListTile ink and backgrounds
+        // paint on it; otherwise Flutter asserts they would be invisible.
+        Material(
+          color: AppTheme.surfaceColor,
+          borderRadius: BorderRadius.circular(12),
+          clipBehavior: Clip.antiAlias,
           child: Column(children: children),
         ),
       ],
