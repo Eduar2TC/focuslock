@@ -99,9 +99,14 @@ class _BlockedAppPageState extends ConsumerState<BlockedAppPage> {
     final allowCancel = isStrict ? false : settings.allowCancelSession;
 
     // In strict mode the system back button must not dismiss the gate; in
-    // normal mode back returns to the focus timer.
+    // normal mode back returns to the focus timer. Always handle it here so
+    // the result does not depend on whether /focus was below in the stack.
     return PopScope(
-      canPop: !isStrict,
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop || isStrict) return;
+        context.go('/focus');
+      },
       child: Scaffold(
         backgroundColor: AppTheme.backgroundColor,
         body: SafeArea(
@@ -284,13 +289,10 @@ class _BlockedAppPageState extends ConsumerState<BlockedAppPage> {
           width: double.infinity,
           height: 56,
           child: FilledButton.icon(
-            onPressed: () {
-              if (context.canPop()) {
-                context.pop();
-              } else {
-                context.go('/focus');
-              }
-            },
+            // Always replace with /focus: with more than one entry in the
+            // stack a pop only revealed another /blocked-app page, so the
+            // user needed several taps to return to the timer (REQ-BLK-34).
+            onPressed: () => context.go('/focus'),
             icon: const Icon(Icons.arrow_back_rounded,
                 size: 20, color: AppTheme.onPrimaryContainer),
             label: Text(l10n.blockedReturnToFocus),

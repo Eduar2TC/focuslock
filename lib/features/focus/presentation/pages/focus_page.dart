@@ -119,16 +119,15 @@ class _FocusPageState extends ConsumerState<FocusPage>
           .read(focusSessionControllerProvider.notifier)
           .onBlockedAppAttempts(count);
       if (mounted) {
-        // Only push once: every blocked attempt used to stack another
-        // /blocked-app route, so returning to focus took N taps.
-        // currentConfiguration.uri ignores imperative (push) matches, so read
-        // the last leaf route's matched location instead.
+        // Replace the stack instead of pushing: app.dart also navigates to
+        // /blocked-app on an interception, and stacking two copies made
+        // "Volver al enfoque" need several taps (REQ-BLK-34).
         final last = GoRouter.of(context)
             .routerDelegate
             .currentConfiguration
             .lastOrNull;
         if (last?.matchedLocation != '/blocked-app') {
-          context.push('/blocked-app');
+          context.go('/blocked-app');
         }
       }
     } catch (e) {
