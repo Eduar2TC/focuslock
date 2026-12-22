@@ -130,8 +130,7 @@ class FocusAccessibilityService : AccessibilityService() {
          */
         private fun isSessionStillActive(context: Context, sessionId: String): Boolean {
             return try {
-                val db = context.getDatabasePath("focuslock.sqlite3")
-                if (!db.exists()) return true
+                val db = findDatabase(context) ?: return true
                 android.database.sqlite.SQLiteDatabase.openDatabase(
                     db.path, null, android.database.sqlite.SQLiteDatabase.OPEN_READONLY
                 ).use { database ->
@@ -148,6 +147,20 @@ class FocusAccessibilityService : AccessibilityService() {
                 Log.e(TAG, "Failed to validate session $sessionId", e)
                 true
             }
+        }
+
+        /**
+         * Locates the drift database. Dart opens it through
+         * getApplicationDocumentsDirectory(), which on Android is
+         * app_flutter/, not the platform databases/ directory that
+         * getDatabasePath() points at.
+         */
+        private fun findDatabase(context: Context): java.io.File? {
+            val candidates = listOf(
+                java.io.File(context.filesDir.parentFile, "app_flutter/focuslock.sqlite3"),
+                context.getDatabasePath("focuslock.sqlite3")
+            )
+            return candidates.firstOrNull { it.exists() }
         }
 
         fun currentStatus(context: Context): Map<String, Any?> {
