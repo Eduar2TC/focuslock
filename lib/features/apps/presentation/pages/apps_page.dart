@@ -8,7 +8,12 @@ import 'package:focuslock/app/dependencies.dart';
 import 'package:focuslock/core/models/app_models.dart';
 
 class AppsPage extends ConsumerStatefulWidget {
-  const AppsPage({super.key});
+  const AppsPage({super.key, this.showPermissionBanner = true});
+
+  /// When opened from onboarding the permission banner is hidden: onboarding
+  /// has its own permissions step, so repeating the prompt here is a
+  /// duplicate ask.
+  final bool showPermissionBanner;
 
   @override
   ConsumerState<AppsPage> createState() => _AppsPageState();
@@ -92,6 +97,9 @@ class _AppsPageState extends ConsumerState<AppsPage>
     setState(() {
       _blockedApps = _appRepository.getBlockedApps();
     });
+    // If a session is running, the native side still holds the package set
+    // it was armed with. Re-arm so the toggle takes effect immediately.
+    await ref.read(focusSessionControllerProvider.notifier).rearmBlocking();
   }
 
   @override
@@ -107,7 +115,7 @@ class _AppsPageState extends ConsumerState<AppsPage>
           ? const Center(child: CircularProgressIndicator())
           : Column(
               children: [
-                _buildPermissionStatus(l10n),
+                if (widget.showPermissionBanner) _buildPermissionStatus(l10n),
                 Expanded(
                   child: _buildAppsList(l10n),
                 ),
@@ -125,8 +133,16 @@ class _AppsPageState extends ConsumerState<AppsPage>
         final permissions = snapshot.data!;
         final hasUsage = permissions['usageStats'] ?? false;
         final hasAccessibility = permissions['accessibility'] ?? false;
+        final accessibilityRunning =
+            permissions['accessibilityRunning'] ?? false;
+        // Enabled in settings but the service is not bound: blocking cannot
+        // work, so the banner must stay visible with a reconnect action.
+        final accessibilityNotConnected =
+            hasAccessibility && !accessibilityRunning;
 
-        if (hasUsage && hasAccessibility) return const SizedBox.shrink();
+        if (hasUsage && hasAccessibility && accessibilityRunning) {
+          return const SizedBox.shrink();
+        }
 
         return Container(
           margin: const EdgeInsets.all(16),
@@ -167,6 +183,18 @@ class _AppsPageState extends ConsumerState<AppsPage>
                   onPressed: () => _nativeService.openAccessibilitySettings(),
                   child: Text(l10n.appsGrantAccessibilityAccess),
                 ),
+              if (accessibilityNotConnected) ...[
+                Text(
+                  l10n.permissionsNotConnectedHint,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: AppTheme.warningColor,
+                      ),
+                ),
+                TextButton(
+                  onPressed: () => _nativeService.openAccessibilitySettings(),
+                  child: Text(l10n.permissionsReconnect),
+                ),
+              ],
             ],
           ),
         );

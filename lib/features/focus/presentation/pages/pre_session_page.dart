@@ -72,10 +72,15 @@ class _PreSessionPageState extends ConsumerState<PreSessionPage> {
           ],
         ),
       ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-          child: _buildStartBar(l10n),
+      // Scaffold keeps bottomNavigationBar behind the keyboard (only the body
+      // is resized), so lift the start bar by the IME inset.
+      bottomNavigationBar: Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+            child: _buildStartBar(l10n),
+          ),
         ),
       ),
     );
@@ -460,16 +465,22 @@ class _PreSessionPageState extends ConsumerState<PreSessionPage> {
     }
   }
 
-  /// A strict session must actually block apps; if the native permission is
-  /// missing the user is redirected to the accessibility/usage grant screen
-  /// instead of silently skipping the blocked-app gate.
+  /// A strict session must actually block apps. The durable requirement is
+  /// that the accessibility permission is granted in system settings and the
+  /// usage-access permission is granted. The service binds asynchronously and
+  /// re-arms from the persisted state, so waiting for it to be connected is
+  /// not required and only adds friction.
   Future<bool> _hasBlockingPermissions() async {
     try {
-      final result = await ref.read(nativeFocusServiceProvider).hasRequiredPermissions();
-      return (result['accessibility'] ?? false) && (result['usageStats'] ?? false);
+      final result =
+          await ref.read(nativeFocusServiceProvider).hasRequiredPermissions();
+      final accessibilityEnabled = result['accessibility'] ?? false;
+      final usage = result['usageStats'] ?? false;
+      return accessibilityEnabled && usage;
     } catch (_) {
-      // Non-Android environment (tests/desktop): do not block the flow.
-      return true;
+      // Fail closed: if the bridge cannot confirm permissions we must not
+      // start a strict session that claims to block (ADR-005).
+      return false;
     }
   }
 }

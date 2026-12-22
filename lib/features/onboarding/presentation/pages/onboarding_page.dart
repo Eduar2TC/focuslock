@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:focuslock/l10n/app_localizations.dart';
 import 'package:focuslock/shared/theme/app_theme.dart';
 import 'package:focuslock/app/dependencies.dart';
+import 'package:focuslock/features/apps/data/repositories/app_repository.dart';
 
 class OnboardingPage extends ConsumerStatefulWidget {
   const OnboardingPage({super.key});
@@ -12,11 +13,71 @@ class OnboardingPage extends ConsumerStatefulWidget {
   ConsumerState<OnboardingPage> createState() => _OnboardingPageState();
 }
 
-class _OnboardingPageState extends ConsumerState<OnboardingPage> {
+class _OnboardingPageState extends ConsumerState<OnboardingPage>
+    with WidgetsBindingObserver {
   final PageController _pageController = PageController();
   int _currentPage = 0;
 
   List<_OnboardingStep> _steps = [];
+
+  /// Live permission state shown on the permissions step. Onboarding may be
+  /// skipped (best practice: never trap the user behind a system settings
+  /// flow), but the step must be honest about what is still missing.
+  Map<String, bool> _permissions = const {};
+
+  /// Blocked apps chosen so far, shown on the distractions step so the user
+  /// can see what they picked when they come back from the apps screen.
+  List<BlockedApp> _blockedApps = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _refreshPermissions();
+    _refreshBlockedApps();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Re-check after the user returns from the system settings screens or
+    // from the apps screen.
+    if (state == AppLifecycleState.resumed) {
+      _refreshPermissions();
+      _refreshBlockedApps();
+    }
+  }
+
+  void _refreshBlockedApps() {
+    final apps = ref
+        .read(appRepositoryProvider)
+        .getBlockedApps()
+        .where((a) => a.enabled)
+        .toList();
+    if (mounted) setState(() => _blockedApps = apps);
+  }
+
+  Future<void> _refreshPermissions() async {
+    try {
+      final result =
+          await ref.read(nativeFocusServiceProvider).hasRequiredPermissions();
+      if (mounted) setState(() => _permissions = result);
+    } catch (_) {
+      // Non-Android environment: leave the status unknown.
+    }
+  }
+
+  bool get _hasUsage => _permissions['usageStats'] ?? false;
+  bool get _hasAccessibility => _permissions['accessibility'] ?? false;
+  bool get _hasAccessibilityRunning =>
+      _permissions['accessibilityRunning'] ?? false;
+
+  /// Enabled in settings but the service is not bound: Android shows the
+  /// service as not working and blocking cannot happen until it reconnects.
+  bool get _accessibilityNotConnected =>
+      _hasAccessibility && !_hasAccessibilityRunning;
+
+  bool get _allPermissionsGranted =>
+      _hasUsage && _hasAccessibility && _hasAccessibilityRunning;
 
   /// 4 pasos (antes 6): los pasos de "elegir apps" y "permisos" ahora
   /// permiten hacerlo ahí mismo en vez de solo describirlo.
@@ -37,27 +98,23 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
         actions: [
           _StepAction(
             label: l10n.presessionManage,
-            onPressed: () => context.push('/apps'),
+            onPressed: () async {
+              // `from=onboarding` hides the permission banner on the apps
+              // screen: the next onboarding step asks for them once.
+              await context.push('/apps?from=onboarding');
+              // Returning from the apps screen does not fire the app lifecycle
+              // callback, so refresh the summary explicitly.
+              _refreshBlockedApps();
+            },
           ),
         ],
+        showBlockedApps: true,
       ),
       _OnboardingStep(
         title: l10n.onboardingStep5Title,
         subtitle: l10n.onboardingStep5Subtitle,
         icon: Icons.security_outlined,
-        actions: [
-          _StepAction(
-            label: l10n.appsGrantUsageAccess,
-            onPressed: () => _safe(
-                () => ref.read(nativeFocusServiceProvider).openUsageSettings()),
-          ),
-          _StepAction(
-            label: l10n.appsGrantAccessibilityAccess,
-            onPressed: () => _safe(() => ref
-                .read(nativeFocusServiceProvider)
-                .openAccessibilitySettings()),
-          ),
-        ],
+        showPermissions: true,
       ),
       _OnboardingStep(
         title: l10n.onboardingStep6Title,
@@ -69,6 +126,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _pageController.dispose();
     super.dispose();
   }
@@ -98,6 +156,142 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
     if (mounted) {
       context.go('/home');
     }
+  }
+
+  /// Live state of the two permissions the strict mode needs. Onboarding can
+  /// be skipped, but the user must see what is still missing and that strict
+  /// mode will ask for it again on the first strict session.
+  Widget _buildPermissionStatus(AppLocalizations l10n) {
+    Widget row(String label, bool granted, {bool notConnected = false}) {
+      final color = granted && !notConnected
+          ? AppTheme.successColor
+          : AppTheme.warningColor;
+      final status = !granted
+          ? l10n.permissionsMissing
+          : (notConnected
+              ? l10n.permissionsNotConnected
+              : l10n.permissionsGranted);
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              granted && !notConnected
+                  ? Icons.check_circle_rounded
+                  : Icons.radio_button_unchecked,
+              size: 16,
+              color: color,
+            ),
+            const SizedBox(width: 8),
+            Text(
+              '$label: ',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            Text(
+              status,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: color,
+                    fontWeight: FontWeight.w700,
+                  ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Column(
+      children: [
+        row(l10n.permissionsUsageStats, _hasUsage),
+        if (!_hasUsage)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: OutlinedButton(
+              onPressed: () => _safe(() => ref
+                  .read(nativeFocusServiceProvider)
+                  .openUsageSettings()),
+              child: Text(l10n.appsGrantUsageAccess),
+            ),
+          ),
+        row(
+          l10n.permissionsAccessibility,
+          _hasAccessibility,
+          notConnected: _accessibilityNotConnected,
+        ),
+        if (!_hasAccessibility)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: OutlinedButton(
+              onPressed: () => _safe(() => ref
+                  .read(nativeFocusServiceProvider)
+                  .openAccessibilitySettings()),
+              child: Text(l10n.appsGrantAccessibilityAccess),
+            ),
+          ),
+        if (_accessibilityNotConnected) ...[
+          const SizedBox(height: 8),
+          Text(
+            l10n.permissionsNotConnectedHint,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: AppTheme.warningColor,
+                ),
+          ),
+          OutlinedButton(
+            onPressed: () => _safe(() => ref
+                .read(nativeFocusServiceProvider)
+                .openAccessibilitySettings()),
+            child: Text(l10n.permissionsReconnect),
+          ),
+        ],
+        if (!_allPermissionsGranted) ...[
+          const SizedBox(height: 8),
+          Text(
+            l10n.onboardingPermissionsOptionalNote,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: AppTheme.textSecondaryColor,
+                ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  /// Shows the apps the user already picked on the distractions step, so
+  /// coming back from the apps screen does not look like nothing was chosen.
+  Widget _buildBlockedAppsSummary(AppLocalizations l10n) {
+    if (_blockedApps.isEmpty) {
+      return Text(
+        l10n.presessionNoBlockedApps,
+        textAlign: TextAlign.center,
+        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: AppTheme.textSecondaryColor,
+            ),
+      );
+    }
+    final names = _blockedApps.take(5).map((a) => a.appName).join(', ');
+    final extra = _blockedApps.length - 5;
+    final summary = extra > 0 ? '$names +$extra' : names;
+    return Column(
+      children: [
+        Text(
+          l10n.presessionActiveCount(_blockedApps.length),
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: AppTheme.primaryColor,
+                fontWeight: FontWeight.w700,
+              ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          summary,
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: AppTheme.onSurfaceVariant,
+              ),
+        ),
+      ],
+    );
   }
 
   @override
@@ -157,6 +351,14 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                                 ),
                               ),
                           ],
+                          if (step.showPermissions) ...[
+                            const SizedBox(height: 12),
+                            _buildPermissionStatus(l10n),
+                          ],
+                          if (step.showBlockedApps) ...[
+                            const SizedBox(height: 12),
+                            _buildBlockedAppsSummary(l10n),
+                          ],
                         ],
                       ),
                     ),
@@ -195,6 +397,11 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                           : l10n.onboardingButtonNext,
                     ),
                   ),
+                  const SizedBox(height: 8),
+                  TextButton(
+                    onPressed: _completeOnboarding,
+                    child: Text(l10n.onboardingButtonSkip),
+                  ),
                 ],
               ),
             ),
@@ -218,10 +425,18 @@ class _OnboardingStep {
     required this.subtitle,
     required this.icon,
     this.actions = const [],
+    this.showPermissions = false,
+    this.showBlockedApps = false,
   });
 
   final String title;
   final String subtitle;
   final IconData icon;
   final List<_StepAction> actions;
+
+  /// Renders the live granted/missing state for each permission.
+  final bool showPermissions;
+
+  /// Renders the apps already chosen as distractions.
+  final bool showBlockedApps;
 }

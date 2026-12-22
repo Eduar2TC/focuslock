@@ -152,7 +152,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/apps',
-        builder: (context, state) => const AppsPage(),
+        builder: (context, state) => AppsPage(
+          // Opened from onboarding: its own permissions step already asks for
+          // them, so the banner here would be a duplicate prompt.
+          showPermissionBanner:
+              state.uri.queryParameters['from'] != 'onboarding',
+        ),
       ),
       GoRoute(
         path: '/permissions',
