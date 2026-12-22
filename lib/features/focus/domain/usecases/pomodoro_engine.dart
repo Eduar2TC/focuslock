@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:focuslock/core/constants/app_constants.dart';
 import 'package:focuslock/features/focus/domain/entities/focus_session.dart';
 import 'package:focuslock/features/focus/domain/entities/focus_session_state.dart';
 import 'package:focuslock/features/focus/domain/entities/state_machine.dart';
@@ -210,7 +211,26 @@ class PomodoroEngine {
 
   /// Restores a live run from a persisted snapshot, honoring the exact phase
   /// (focus cycle, break, or paused) at the time the process was killed.
-  void restoreRun(FocusSession session, FocusRunSnapshot snap) {
+  ///
+  /// A snapshot that lacks the timestamp its phase needs is rejected: a
+  /// partial snapshot must not complete a session on its own (REQ-LIFE-06).
+  /// Returns false when the snapshot was rejected.
+  bool restoreRun(FocusSession session, FocusRunSnapshot snap) {
+    final hasPhaseTimestamp = snap.isOnBreak
+        ? snap.breakEndAt != null
+        : snap.focusEndAt != null;
+    final hasPausedRemaining = snap.pausedRemaining != null;
+
+    // Paused snapshots carry pausedRemaining; running ones need the end
+    // timestamp of the phase they were in. Without either, the remaining
+    // time would fall back to "now" and complete the session by accident.
+    if (!snap.isPaused && !hasPhaseTimestamp) {
+      return false;
+    }
+    if (snap.isPaused && !hasPausedRemaining) {
+      return false;
+    }
+
     _stopTimer();
     _stopBreakTimer();
 
@@ -272,6 +292,7 @@ class PomodoroEngine {
     }
 
     _stateController.add(_currentState!);
+    return true;
   }
 
   /// Records a blocked-app attempt on the engine session so it is persisted
@@ -504,7 +525,7 @@ class PomodoroEngine {
 
     if (completedCycles >= totalCycles) {
       complete();
-    } else if (completedCycles % 4 == 0) {
+    } else if (completedCycles % AppConstants.longBreakEveryCycles == 0) {
       startBreak(Duration(minutes: _longBreakMinutes));
     } else {
       startBreak(Duration(minutes: _shortBreakMinutes));

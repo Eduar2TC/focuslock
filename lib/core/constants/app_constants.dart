@@ -9,6 +9,10 @@ class AppConstants {
   static const int defaultLongBreak = 15;
   static const int defaultCycles = 4;
 
+  /// Long break every N completed focus cycles (REQ-LIFE-07). Documented
+  /// business rule: the classic Pomodoro cadence.
+  static const int longBreakEveryCycles = 4;
+
   static const int minFocusDuration = 5;
   static const int maxFocusDuration = 120;
   static const int minBreakDuration = 1;

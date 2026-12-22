@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:focuslock/core/utils/score_calculator.dart';
 import 'package:focuslock/core/models/app_models.dart';
@@ -35,6 +36,10 @@ class FocusSessionController extends StateNotifier<FocusSessionState?> {
   bool _sessionSaved = false;
   bool _completing = false;
   int? _persistedRowId;
+
+  /// Session whose blocking was already re-engaged by recoverSession, so a
+  /// remount of FocusPage does not re-arm it again (REQ-LIFE-15).
+  String? _recoveredSessionId;
 
   /// Último minuto mostrado en la notificación, para refrescarla solo
   /// cuando cambia (no cada segundo).
@@ -92,6 +97,9 @@ class FocusSessionController extends StateNotifier<FocusSessionState?> {
         _writeRunSnapshot();
         _lastNotifiedMinute = minutes;
         _refreshNotification(sessionState);
+        // Keep the DB row in sync with the engine: pause/resume and the
+        // focus/break switch must not leave `status` stale (REQ-LIFE-03).
+        _persistLiveState();
       } else if (!sessionState.isPaused && minutes != _lastNotifiedMinute) {
         // La notificación mostraba minutos congelados: se refresca al
         // cambiar el minuto restante.
@@ -144,7 +152,6 @@ class FocusSessionController extends StateNotifier<FocusSessionState?> {
         previous?.session.status != SessionStatus.completed;
 
     if (justCompleted) {
-      _sessionSaved = true;
       completeSession();
     }
   }
@@ -160,7 +167,20 @@ class FocusSessionController extends StateNotifier<FocusSessionState?> {
         .catchError((_) {});
   }
 
-  AppLocalizations? get _l10n => activeAppLocalizations.value;
+  /// Localized strings for the notification and alerts. Before the widget
+  /// tree mounts (cold start), fall back to the device locale instead of
+  /// English so the copy is consistent (REQ-LIFE-18).
+  AppLocalizations? get _l10n {
+    final active = activeAppLocalizations.value;
+    if (active != null) return active;
+    try {
+      return lookupAppLocalizations(
+        WidgetsBinding.instance.platformDispatcher.locale,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
 
   /// Strictness comes from the running session, not from the global setting:
   /// changing the mode in Settings must not weaken a strict session that is
@@ -380,18 +400,22 @@ class FocusSessionController extends StateNotifier<FocusSessionState?> {
     if (_completing) return;
     _completing = true;
     try {
-      try {
-        final current = _engine.currentState;
-        if (current == null ||
-            current.session.status != SessionStatus.completed) {
-          _engine.complete();
-        }
-        _runStore.clear();
-        await _disarmBlocking();
-        await _saveSession(SessionStatus.completed);
-      } catch (e) {
-        // Ignore session persistence errors so completion never crashes the UI
+      final current = _engine.currentState;
+      if (current == null ||
+          current.session.status != SessionStatus.completed) {
+        _engine.complete();
       }
+      _runStore.clear();
+      await _disarmBlocking();
+      await _saveSession(SessionStatus.completed);
+      // Only after the row is actually persisted: marking it earlier lost
+      // the session silently when the write failed (REQ-LIFE-14).
+      _sessionSaved = true;
+    } catch (e) {
+      // Leave _sessionSaved false so the next tick retries the save instead
+      // of dropping the session.
+      _blockingError = 'session save failed: $e';
+      _emitBlocking();
     } finally {
       _completing = false;
     }
@@ -436,18 +460,20 @@ class FocusSessionController extends StateNotifier<FocusSessionState?> {
   void onBlockedAppAttempted(String packageName) {
     if (state == null) return;
     _engine.recordBlockedAttempt();
-    _persistBlockedAttempts();
+    _persistLiveState();
   }
 
-  /// Persists the blocked-attempt counter immediately so attempts survive a
-  /// process kill instead of only being written when the session ends.
-  Future<void> _persistBlockedAttempts() async {
+  /// Persists the engine's live state (status + counters) immediately so a
+  /// pause/resume or a blocked attempt survives a process kill instead of
+  /// only being written when the session ends. Keeps the real status:
+  /// overwriting `paused` with `running` desynced the DB (REQ-LIFE-03).
+  Future<void> _persistLiveState() async {
     final rowId = _persistedRowId;
     final engineState = _engine.currentState;
     if (rowId == null || engineState == null) return;
     try {
       await _sessionRepository.updateSession(
-        engineState.session.copyWith(status: SessionStatus.running),
+        engineState.session,
         rowId: rowId,
       );
     } catch (e) {
@@ -468,12 +494,18 @@ class FocusSessionController extends StateNotifier<FocusSessionState?> {
     );
   }
 
+  /// Re-engages blocking for an already-running session. Idempotent per
+  /// session: a remount of FocusPage must not re-arm the block or restart
+  /// the foreground service on every rebuild (REQ-LIFE-15).
   void recoverSession() async {
     if (state == null) return;
+    if (!state!.session.isActive) return;
 
-    if (state!.session.isActive) {
-      await _armBlocking(state!.session);
-    }
+    final sessionId = state!.session.id;
+    if (_recoveredSessionId == sessionId) return;
+    _recoveredSessionId = sessionId;
+
+    await _armBlocking(state!.session);
   }
 
   /// Seeds the controller from a persisted active session after a cold start:
@@ -488,9 +520,11 @@ class FocusSessionController extends StateNotifier<FocusSessionState?> {
     _engine.setBreakDurations(_settings.shortBreak, _settings.longBreak);
 
     final snapshot = _runStore.read();
-    if (snapshot != null) {
-      _engine.restoreRun(session, snapshot);
-    } else {
+    // A partial snapshot is rejected by the engine; fall back to the
+    // wall-clock restore instead of completing the session by accident
+    // (REQ-LIFE-06).
+    final restored = snapshot != null && _engine.restoreRun(session, snapshot);
+    if (!restored) {
       _engine.restoreSession(session);
     }
 

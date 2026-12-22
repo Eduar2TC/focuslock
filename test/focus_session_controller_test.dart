@@ -239,6 +239,23 @@ void main() {
       expect(repository.saved.last.blockedAttemptCount, 1);
       expect(repository.saved.last.status, SessionStatus.running);
     });
+
+    test('blocked attempt keeps the paused status (REQ-LIFE-03)', () async {
+      await buildController();
+
+      controller.prepareSession('Deep work', durationMinutes: 25);
+      controller.startSession();
+      await Future<void>.delayed(Duration.zero);
+
+      controller.pause();
+      await Future<void>.delayed(Duration.zero);
+
+      controller.onBlockedAppAttempted('com.instagram.android');
+      await Future<void>.delayed(Duration.zero);
+
+      expect(repository.saved.last.status, SessionStatus.paused);
+      expect(repository.saved.last.blockedAttemptCount, 1);
+    });
   });
 
   group('notification sync', () {
