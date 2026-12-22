@@ -290,12 +290,22 @@ class FocusSessionController extends StateNotifier<FocusSessionState?> {
   Future<void> _armBlocking(FocusSession session) async {
     try {
       final blockedApps = _appRepository.getActiveBlockedPackages();
+      // Persist the end of the active phase at arm time so a kill right after
+      // arming still lets the FGS recompute the remaining minutes
+      // (REQ-BLK-03 / REQ-BLK-38).
+      final phaseEndAtMs =
+          state == null || state!.isPaused
+              ? null
+              : DateTime.now()
+                  .add(_phaseRemaining(state!))
+                  .millisecondsSinceEpoch;
       // Strict sessions never allow bypassing the block at the OS level.
       await _nativeService.startBlocking(
         blockedApps,
         allowEmergencyExit: !_isStrictMode && _settings.allowEmergencyExit,
         sessionId: session.id,
         task: session.task,
+        phaseEndAtMs: phaseEndAtMs,
       );
       _blockingError = null;
       await _refreshBlockingStatus();

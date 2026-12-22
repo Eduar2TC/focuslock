@@ -67,13 +67,15 @@ class NativeFocusService {
   Future<void> startBlocking(List<String> packageNames,
       {bool allowEmergencyExit = false,
       String? sessionId,
-      String? task}) async {
+      String? task,
+      int? phaseEndAtMs}) async {
     try {
       await _channel.invokeMethod('startBlocking', {
         'packages': packageNames,
         'allowEmergencyExit': allowEmergencyExit,
         'sessionId': sessionId,
         'task': task,
+        'phaseEndAtMs': phaseEndAtMs,
       });
     } on PlatformException catch (e) {
       throw Exception('Failed to start blocking: ${e.message}');

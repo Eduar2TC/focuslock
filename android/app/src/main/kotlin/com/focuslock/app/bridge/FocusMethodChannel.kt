@@ -84,6 +84,7 @@ class FocusMethodChannel(
                         val allowEmergencyExit = args["allowEmergencyExit"] as? Boolean ?: false
                         val sessionId = args["sessionId"] as? String
                         val task = args["task"] as? String
+                        val phaseEndAtMs = (args["phaseEndAtMs"] as? Number)?.toLong()
                         val packagesSet = packages.toSet()
 
                         // Persist first so a reconnect after a process kill
@@ -98,7 +99,7 @@ class FocusMethodChannel(
                                 task = task,
                                 notificationTitle = null,
                                 notificationBody = null,
-                                phaseEndAtMs = null,
+                                phaseEndAtMs = phaseEndAtMs,
                                 updatedAt = System.currentTimeMillis()
                             )
                         )

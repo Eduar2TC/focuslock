@@ -22,7 +22,8 @@ class _RecordingNativeService extends NativeFocusService {
   Future<void> startBlocking(List<String> packageNames,
       {bool allowEmergencyExit = false,
       String? sessionId,
-      String? task}) async {
+      String? task,
+      int? phaseEndAtMs}) async {
     if (failStartBlocking) {
       throw Exception('Failed to start blocking: service not connected');
     }
