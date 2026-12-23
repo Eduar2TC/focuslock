@@ -39,7 +39,7 @@ class HomePage extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 96),
       children: [
-        _buildHeader(context, l10n),
+        _buildHeader(context, l10n, hasActiveSession),
         const SizedBox(height: 20),
         _buildFocusSummaryCard(context, l10n, dashboard),
         const SizedBox(height: 16),
@@ -52,7 +52,11 @@ class HomePage extends ConsumerWidget {
     );
   }
 
-  Widget _buildHeader(BuildContext context, AppLocalizations l10n) {
+  Widget _buildHeader(
+    BuildContext context,
+    AppLocalizations l10n,
+    bool hasActiveSession,
+  ) {
     final now = DateTime.now();
     final dateLabel = DateFormat('EEEE, MMM d', l10n.localeName).format(now);
     final greeting = now.greeting(l10n);
@@ -77,7 +81,9 @@ class HomePage extends ConsumerWidget {
         ),
         const SizedBox(height: 4),
         Text(
-          l10n.homeScheduleReady,
+          hasActiveSession
+              ? l10n.homeScheduleActive
+              : l10n.homeScheduleReady,
           style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 14),
         ),
       ],

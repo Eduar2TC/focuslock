@@ -147,6 +147,7 @@
   "commonClear": "Limpiar",
 
   "homeScheduleReady": "Listo para tu próxima sesión de enfoque.",
+  "homeScheduleActive": "Tienes una sesión de enfoque en curso.",
   "homeSessionsCompleted": "{count, plural, =1{{count} sesión completada} other{{count} sesiones completadas}}",
   "homeGoalPercent": "{percent}% de la meta",
   "homeStreakLabel": "{count, plural, =1{{count} día de racha} other{{count} días de racha}}",

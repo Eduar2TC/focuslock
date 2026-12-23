@@ -594,6 +594,7 @@
   },
 
   "homeScheduleReady": "Ready for your next focus session.",
+  "homeScheduleActive": "You have a focus session in progress.",
   "@homeScheduleReady": {
     "description": "Subtitle under the greeting"
   },

@@ -475,6 +475,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get homeScheduleReady => 'Listo para tu próxima sesión de enfoque.';
 
   @override
+  String get homeScheduleActive => 'Tienes una sesión de enfoque en curso.';
+
+  @override
   String homeSessionsCompleted(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

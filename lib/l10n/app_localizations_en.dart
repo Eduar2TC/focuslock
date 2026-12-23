@@ -473,6 +473,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeScheduleReady => 'Ready for your next focus session.';
 
   @override
+  String get homeScheduleActive => 'You have a focus session in progress.';
+
+  @override
   String homeSessionsCompleted(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

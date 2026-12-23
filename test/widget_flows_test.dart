@@ -15,6 +15,7 @@ import 'package:focuslock/features/focus/domain/entities/focus_session.dart';
 import 'package:focuslock/features/focus/domain/usecases/pomodoro_engine.dart';
 import 'package:focuslock/features/focus/presentation/controllers/focus_session_controller.dart';
 import 'package:focuslock/features/focus/presentation/pages/focus_page.dart';
+import 'package:focuslock/features/focus/presentation/pages/home_page.dart';
 import 'package:focuslock/features/focus/presentation/pages/pre_session_page.dart';
 import 'package:focuslock/features/settings/data/repositories/settings_repository.dart';
 import 'package:focuslock/features/settings/presentation/pages/settings_page.dart';
@@ -336,6 +337,51 @@ void main() {
     await tester.tap(find.text(l10n.commonCancel));
     await tester.pumpAndSettle();
     expect(find.text(l10n.settingsDeleteDialogTitle), findsNothing);
+  });
+
+  testWidgets('Home header reflects an active session', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final native = _FakeNativeService();
+    final controller = await _buildController(prefs, native);
+    controller.prepareSession('Deep work', durationMinutes: 25);
+    await controller.startSession();
+
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        settingsRepositoryProvider
+            .overrideWith((ref) => SettingsRepository(prefs)),
+        appRepositoryProvider.overrideWith((ref) => AppRepository(prefs)),
+        activeRunStoreProvider.overrideWith((ref) => ActiveRunStore(prefs)),
+        nativeFocusServiceProvider.overrideWith((ref) => native),
+        focusSessionRepositoryProvider
+            .overrideWith((ref) => _InMemorySessionRepository()),
+        focusSessionControllerProvider.overrideWith((ref) => controller),
+        homeDashboardProvider.overrideWith(
+          (ref) async => const HomeDashboardData(
+            todayFocusTime: Duration.zero,
+            todayCompletedCount: 0,
+            bestStreak: 0,
+            weekActivity: [false, false, false, false, false, false, false],
+            recent: [],
+          ),
+        ),
+        currentStreakProvider.overrideWith((ref) async => 0),
+      ],
+      child: _app(const HomePage(), l10n),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.text(l10n.homeResumeSession), findsOneWidget);
+    expect(find.text(l10n.homeScheduleActive), findsOneWidget);
+    expect(find.text(l10n.homeScheduleReady), findsNothing);
+
+    await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets('Statistics empty state shows title, description and CTA',

@@ -869,6 +869,12 @@ abstract class AppLocalizations {
   /// **'Ready for your next focus session.'**
   String get homeScheduleReady;
 
+  /// No description provided for @homeScheduleActive.
+  ///
+  /// In en, this message translates to:
+  /// **'You have a focus session in progress.'**
+  String get homeScheduleActive;
+
   /// Number of completed sessions today
   ///
   /// In en, this message translates to:
