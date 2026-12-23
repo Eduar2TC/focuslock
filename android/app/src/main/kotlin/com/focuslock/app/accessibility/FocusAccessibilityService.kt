@@ -240,6 +240,20 @@ class FocusAccessibilityService : AccessibilityService() {
     @Synchronized
     private fun handleForegroundPackage(packageName: String) {
         if (!blockedPackages.contains(packageName)) return
+        // Un evento tardío de la app bloqueada (draw de su ventana, etc.) puede
+        // llegar cuando FocusLock ya está al frente. Si la app bloqueada no es
+        // la app en primer plano, no es un intento nuevo: contarlo reabría la
+        // página de bloqueo justo en el primer tap de "Volver al enfoque".
+        val foreground = try {
+            AppUsageManager(this).getCurrentForegroundApp()?.packageName
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to check foreground before handling $packageName", e)
+            null
+        }
+        if (foreground != null && foreground != packageName) {
+            Log.d(TAG, "Ignored non-foreground event: $packageName (foreground: $foreground)")
+            return
+        }
         val now = SystemClock.elapsedRealtime()
         if (packageName == lastHandledPackage &&
             now - lastHandledAtMs < DUPLICATE_WINDOW_MS

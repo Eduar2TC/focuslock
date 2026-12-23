@@ -105,7 +105,7 @@ class _BlockedAppPageState extends ConsumerState<BlockedAppPage> {
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop || isStrict) return;
-        context.go('/focus');
+        _returnToFocus();
       },
       child: Scaffold(
         backgroundColor: AppTheme.backgroundColor,
@@ -292,7 +292,7 @@ class _BlockedAppPageState extends ConsumerState<BlockedAppPage> {
             // Always replace with /focus: with more than one entry in the
             // stack a pop only revealed another /blocked-app page, so the
             // user needed several taps to return to the timer (REQ-BLK-34).
-            onPressed: () => context.go('/focus'),
+            onPressed: _returnToFocus,
             icon: const Icon(Icons.arrow_back_rounded,
                 size: 20, color: AppTheme.onPrimaryContainer),
             label: Text(l10n.blockedReturnToFocus),
@@ -341,6 +341,16 @@ class _BlockedAppPageState extends ConsumerState<BlockedAppPage> {
         ),
       ],
     );
+  }
+
+  /// Consume los intentos que llegaron mientras esta página ya estaba
+  /// montada (p. ej. lanzamientos rápidos seguidos) antes de volver al
+  /// temporizador. Si no, FocusPage encuentra el intento pendiente y reabre
+  /// /blocked-app en el primer tap (REQ-BLK-34, REQ-BLK-35).
+  Future<void> _returnToFocus() async {
+    await _consumeAttempt();
+    if (!mounted) return;
+    context.go('/focus');
   }
 
   void _showAbandonSheet(
