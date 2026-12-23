@@ -1031,6 +1031,12 @@ abstract class AppLocalizations {
   /// **'You can end the session early if you need to. Early exits are saved as cancelled.'**
   String get modeStandardDescription;
 
+  /// No description provided for @modeStandardDescriptionNoCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'You cannot end the session early. Blocking can have an emergency exit if you enable it.'**
+  String get modeStandardDescriptionNoCancel;
+
   /// Strict enforcement mode name
   ///
   /// In en, this message translates to:

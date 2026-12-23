@@ -581,6 +581,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'You can end the session early if you need to. Early exits are saved as cancelled.';
 
   @override
+  String get modeStandardDescriptionNoCancel =>
+      'You cannot end the session early. Blocking can have an emergency exit if you enable it.';
+
+  @override
   String get modeStrict => 'Strict';
 
   @override

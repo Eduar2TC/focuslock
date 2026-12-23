@@ -169,6 +169,7 @@
   "presessionEnforcementMode": "Modo de cumplimiento",
   "modeStandard": "Estándar",
   "modeStandardDescription": "Puedes terminar la sesión antes de tiempo si lo necesitas. Las salidas anticipadas se guardan como canceladas.",
+  "modeStandardDescriptionNoCancel": "No puedes terminar la sesión antes de tiempo. El bloqueo puede tener salida de emergencia si la activas.",
   "modeStrict": "Estricto",
   "modeStrictDescription": "Sin botón de cancelar y sin saltar el bloqueo. La sesión corre hasta el final.",
   "settingsModeAppliesNextSession": "Aplica a las próximas sesiones. Una sesión en curso conserva el modo con el que arrancó.",

@@ -389,6 +389,10 @@ class _PreSessionPageState extends ConsumerState<PreSessionPage> {
   }
 
   Widget _buildEnforcementMode(AppLocalizations l10n) {
+    final settings = ref.read(settingsRepositoryProvider);
+    final standardDescription = settings.allowCancelSession
+        ? l10n.modeStandardDescription
+        : l10n.modeStandardDescriptionNoCancel;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -403,7 +407,7 @@ class _PreSessionPageState extends ConsumerState<PreSessionPage> {
         _ModeCard(
           title: l10n.modeStandard,
           icon: Icons.lock_open_rounded,
-          description: l10n.modeStandardDescription,
+          description: standardDescription,
           selected: _selectedMode == 'normal',
           recommended: false,
           onTap: () => _selectMode('normal'),

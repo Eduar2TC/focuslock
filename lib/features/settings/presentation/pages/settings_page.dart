@@ -288,6 +288,10 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   Widget _buildModeSelector(AppLocalizations l10n) {
     final current = ref.watch(enforcementLevelProvider);
     final isStrict = current == 'strict';
+    final allowCancel = _settings.allowCancelSession;
+    final standardDescription = allowCancel
+        ? l10n.modeStandardDescription
+        : l10n.modeStandardDescriptionNoCancel;
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
@@ -314,7 +318,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           ),
           const SizedBox(height: 6),
           Text(
-            isStrict ? l10n.modeStrictDescription : l10n.modeStandardDescription,
+            isStrict ? l10n.modeStrictDescription : standardDescription,
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: AppTheme.onSurfaceVariant,
                 ),

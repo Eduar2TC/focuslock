@@ -590,6 +590,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Puedes terminar la sesión antes de tiempo si lo necesitas. Las salidas anticipadas se guardan como canceladas.';
 
   @override
+  String get modeStandardDescriptionNoCancel =>
+      'No puedes terminar la sesión antes de tiempo. El bloqueo puede tener salida de emergencia si la activas.';
+
+  @override
   String get modeStrict => 'Estricto';
 
   @override

@@ -703,6 +703,7 @@
     "description": "Standard enforcement mode name"
   },
   "modeStandardDescription": "You can end the session early if you need to. Early exits are saved as cancelled.",
+  "modeStandardDescriptionNoCancel": "You cannot end the session early. Blocking can have an emergency exit if you enable it.",
   "@modeStandardDescription": {
     "description": "Standard enforcement mode description"
   },
