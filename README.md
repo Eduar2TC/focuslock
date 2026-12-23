@@ -1,27 +1,39 @@
 # FocusLock
 
-Sistema de enforcement de concentración para Android.
+Concentration enforcement system for Android.
 
-FocusLock no es un temporizador Pomodoro. Es un sistema que ayuda al usuario a abandonar físicamente el teléfono durante sesiones de trabajo enfocado.
+FocusLock is not a Pomodoro timer. It is a system that helps the user physically put the phone down during focused work sessions.
 
 **INTENTION + ENFORCEMENT + FEEDBACK**
 
-## Características principales
+## Screenshots
 
-- Sesiones Pomodoro configurables (5-120 minutos)
-- Bloqueo de aplicaciones distractoras mediante Accessibility Service
-- Persistencia local-first (sin backend)
-- Score de rendimiento y streaks
+| Home | Pre-session |
+|------|-------------|
+| ![Home](screenshots/home.png) | ![Pre-session](screenshots/pre-session.png) |
+
+| Settings | Statistics |
+|----------|------------|
+| ![Settings](screenshots/settings.png) | ![Statistics](screenshots/statistics.png) |
+
+![Blocked apps](screenshots/apps.png)
+
+## Main features
+
+- Configurable focus sessions (5-120 minutes)
+- Blocking of distracting apps through an Accessibility Service
+- Local-first persistence (no backend)
+- Performance score and streaks
 - Dark mode
-- UI extremadamente minimalista durante sesiones
+- Extremely minimal UI during sessions
 
-## Requisitos
+## Requirements
 
 - Flutter 3.27+
 - Android SDK 24+ (Android 7.0)
 - Java 17
 
-## Instalación
+## Installation
 
 ```bash
 cd focuslock
@@ -29,9 +41,9 @@ flutter pub get
 flutter build apk
 ```
 
-## Arquitectura
+## Architecture
 
-Clean Architecture + Feature-first organization:
+Clean Architecture + feature-first organization:
 
 ```
 lib/
@@ -56,10 +68,10 @@ feature/
 └── presentation/  # pages, widgets, controllers
 ```
 
-## Stack tecnológico
+## Technology stack
 
-| Capa | Tecnología |
-|------|-----------|
+| Layer | Technology |
+|-------|------------|
 | UI | Flutter + Material 3 |
 | State | Riverpod |
 | Routing | GoRouter |
@@ -67,17 +79,17 @@ feature/
 | Preferences | SharedPreferences |
 | Android | Kotlin + MethodChannel |
 
-## Motor Pomodoro
+## Pomodoro engine
 
-El temporizador usa `endTimestamp` como fuente de verdad del tiempo restante; el `Timer.periodic(1s)` solo dispara el tick y el cálculo. Esto garantiza precisión después de que Android suspende la app.
+The timer uses `endTimestamp` as the source of truth for the remaining time; `Timer.periodic(1s)` only fires the tick and the calculation. This guarantees accuracy after Android suspends the app.
 
 ```dart
 remaining = endTimestamp - DateTime.now()
 ```
 
-Ver `specs/session-lifecycle.md` para el contrato completo.
+See `specs/session-lifecycle.md` for the full contract.
 
-## Máquina de estados
+## State machine
 
 ```
 IDLE → PREPARING → FOCUS → PAUSED → FOCUS
@@ -87,16 +99,16 @@ IDLE → PREPARING → FOCUS → PAUSED → FOCUS
                 COMPLETED
 ```
 
-## Permisos de Android
+## Android permissions
 
-| Permiso | Uso |
-|---------|-----|
-| Usage Access | Detectar aplicación en primer plano (red de seguridad del bloqueo) |
-| Accessibility Service | Intervenir al abrir app bloqueada |
-| Foreground Service | Notificación persistente y proceso vivo; el bloqueo se rearma desde estado nativo |
-| Notifications | Notificar estado de sesión |
+| Permission | Use |
+|------------|-----|
+| Usage Access | Detect foreground app (safety net for blocking) |
+| Accessibility Service | Intervene when a blocked app is opened |
+| Foreground Service | Persistent notification and live process; blocking rearms from native state |
+| Notifications | Notify session status |
 
-Ver `specs/permissions.md` y `specs/blocking.md`.
+See `specs/permissions.md` and `specs/blocking.md`.
 
 ## Testing
 
@@ -105,41 +117,37 @@ Ver `specs/permissions.md` y `specs/blocking.md`.
 flutter test
 ```
 
-## Estructura de datos
+## Data structure
 
 ### focus_sessions (Drift/SQLite)
-| Campo | Tipo | Descripción |
+| Field | Type | Description |
 |-------|------|-------------|
 | id | int | Primary key |
-| task | String | Intención del usuario |
-| started_at | DateTime | Inicio de sesión |
-| ended_at | DateTime? | Fin de sesión |
-| planned_seconds | int | Duración planeada |
-| actual_seconds | int | Duración real **enfocada** (excluye pausas y descansos) |
-| status | String | Estado actual |
-| cycles | int | Ciclos planeados |
-| completed_cycles | int | Ciclos completados |
-| interruptions | int | Interrupciones |
-| blocked_attempts | int | Intentos de abrir apps bloqueadas |
-| score | int | Puntaje de la sesión |
+| task | String | User intention |
+| started_at | DateTime | Session start |
+| ended_at | DateTime? | Session end |
+| planned_seconds | int | Planned duration |
+| actual_seconds | int | Actual focused time (excludes pauses and breaks) |
+| status | String | Current state |
+| cycles | int | Planned cycles |
+| completed_cycles | int | Completed cycles |
+| interruptions | int | Interruptions |
+| blocked_attempts | int | Attempts to open blocked apps |
+| score | int | Session score |
 
 ### Blocked apps (SharedPreferences)
 
-Las apps bloqueadas se guardan como JSON en SharedPreferences (clave
-`blockedApps`), cada entrada con `packageName`, `appName` y `enabled`.
-El snapshot de la sesión en vivo (`activeRunSnapshot`) también vive en
-SharedPreferences para poder reanudar fase/ciclo/pausa tras un kill del
-proceso.
+Blocked apps are stored as JSON in SharedPreferences (key `blockedApps`), each entry with `packageName`, `appName` and `enabled`. The live session snapshot (`activeRunSnapshot`) also lives in SharedPreferences so that phase/cycle/pause can be restored after a process kill.
 
-## Foco del producto
+## Product focus
 
-> "El usuario debe iniciar FocusLock, dejar el teléfono, y olvidarse de la aplicación hasta que termine la sesión."
+> "The user should start FocusLock, put the phone down, and forget about the app until the session ends."
 
-Evitar:
-- Notificaciones innecesarias
-- Gamificación excesiva
-- Animaciones distractantes
-- Analytics que incentiven revisar el teléfono
+Avoid:
+- Unnecessary notifications
+- Excessive gamification
+- Distracting animations
+- Analytics that encourage checking the phone
 
 ## License
 
