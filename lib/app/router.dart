@@ -59,10 +59,9 @@ class StartupRouteNotifier extends ChangeNotifier {
     }
 
     if (activeSession != null && activeSession.isActive) {
-      // El modo de la sesión manda, no el global (REQ-LIFE-19).
-      final sessionStrict = activeSession.isStrict;
-      // Solo se entra a la página de intervención si hay un intento
-      // pendiente; si no, se muestra el temporizador (REQ-BLK-34).
+      // La página de intervención depende de que haya un intento pendiente,
+      // no del modo (REQ-BLK-34). El modo de la sesión lo usan el controller
+      // y las pantallas, no el arranque (REQ-LIFE-19).
       var hasAttempt = false;
       try {
         final pending = await _ref
@@ -72,9 +71,7 @@ class StartupRouteNotifier extends ChangeNotifier {
       } catch (_) {
         hasAttempt = false;
       }
-      _set(sessionStrict && hasAttempt
-          ? StartupTarget.blockedApp
-          : StartupTarget.focus);
+      _set(hasAttempt ? StartupTarget.blockedApp : StartupTarget.focus);
     } else {
       _set(StartupTarget.home);
     }

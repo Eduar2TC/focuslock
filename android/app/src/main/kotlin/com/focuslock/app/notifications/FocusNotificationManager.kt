@@ -18,6 +18,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.focuslock.app.MainActivity
 import com.focuslock.app.accessibility.FocusAccessibilityService
+import com.focuslock.app.blocking.BlockingState
 import com.focuslock.app.blocking.BlockingStateStore
 
 class FocusForegroundService : Service() {
@@ -30,6 +31,47 @@ class FocusForegroundService : Service() {
         const val CHANNEL_ID_ALERT_SILENT = "focuslock_alert_channel_silent"
         const val NOTIFICATION_ID = 1
         const val NOTIFICATION_ID_ALERT = 2
+
+        /**
+         * Copy for the foreground notification. On a START_STICKY restart
+         * ([isRestart] true, null intent) it falls back to the persisted copy
+         * and recomputes the minutes from the persisted phase end
+         * (REQ-BLK-03 / REQ-BLK-32). Shared with instrumented tests.
+         */
+        internal fun resolveStartContent(
+            intentTitle: String?,
+            intentBody: String?,
+            persisted: BlockingState?,
+            isRestart: Boolean,
+        ): Pair<String, String> {
+            val title = intentTitle ?: persisted?.notificationTitle ?: "FocusLock"
+            val rawBody = intentBody
+                ?: persisted?.notificationBody
+                ?: "Focus session active"
+            val body = if (isRestart) {
+                recomputeRemaining(rawBody, persisted?.phaseEndAtMs)
+            } else {
+                rawBody
+            }
+            return title to body
+        }
+
+        /**
+         * Replaces the trailing "N minutos restantes" with the minutes left
+         * until [phaseEndAtMs]. Returns the original body when there is
+         * nothing to recompute (no end timestamp, or the phase already ended).
+         */
+        internal fun recomputeRemaining(body: String, phaseEndAtMs: Long?): String {
+            if (phaseEndAtMs == null) return body
+            val remainingMs = phaseEndAtMs - System.currentTimeMillis()
+            if (remainingMs <= 0L) return body
+            val minutes = ((remainingMs + 59_999L) / 60_000L).toInt()
+            val match = Regex("^(.*?)(\\d+)(\\s*(?:minutos?|minutes?)\\s+restantes|\\s*remaining)\\s*$")
+                .find(body) ?: return body
+            val prefix = match.groupValues[1]
+            val suffix = match.groupValues[3]
+            return "$prefix$minutes$suffix"
+        }
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -42,21 +84,16 @@ class FocusForegroundService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val persisted = BlockingStateStore.read(this)
-        val title = intent?.getStringExtra("title")
-            ?: persisted?.notificationTitle
-            ?: "FocusLock"
-        val rawBody = intent?.getStringExtra("body")
-            ?: persisted?.notificationBody
-            ?: "Focus session active"
-
+        val isRestart = intent == null
         // On a START_STICKY restart the persisted copy carries the minutes
         // from the moment it was written. Recompute them from the phase end
         // so the notification does not lie after a kill (REQ-BLK-32).
-        val body = if (intent == null) {
-            recomputeRemaining(rawBody, persisted?.phaseEndAtMs)
-        } else {
-            rawBody
-        }
+        val (title, body) = resolveStartContent(
+            intent?.getStringExtra("title"),
+            intent?.getStringExtra("body"),
+            persisted,
+            isRestart,
+        )
 
         val notification = createNotification(title, body)
         startForeground(NOTIFICATION_ID, notification)
@@ -64,28 +101,11 @@ class FocusForegroundService : Service() {
         // START_STICKY restarts with a null intent after a process kill. In
         // that case re-arm blocking from the persisted state so the session
         // does not silently continue unblocked (ADR-001).
-        if (intent == null && persisted != null && persisted.armed) {
+        if (isRestart && persisted != null && persisted.armed) {
             FocusAccessibilityService.restoreFromStore(this)
         }
 
         return START_STICKY
-    }
-
-    /**
-     * Replaces the trailing "N minutos restantes" with the minutes left until
-     * [phaseEndAtMs]. Returns the original body when there is nothing to
-     * recompute (no end timestamp, or the phase already ended).
-     */
-    private fun recomputeRemaining(body: String, phaseEndAtMs: Long?): String {
-        if (phaseEndAtMs == null) return body
-        val remainingMs = phaseEndAtMs - System.currentTimeMillis()
-        if (remainingMs <= 0L) return body
-        val minutes = ((remainingMs + 59_999L) / 60_000L).toInt()
-        val match = Regex("^(.*?)(\\d+)(\\s*(?:minutos?|minutes?)\\s+restantes|\\s*remaining)\\s*$")
-            .find(body) ?: return body
-        val prefix = match.groupValues[1]
-        val suffix = match.groupValues[3]
-        return "$prefix$minutes$suffix"
     }
 
     private fun createNotificationChannel() {

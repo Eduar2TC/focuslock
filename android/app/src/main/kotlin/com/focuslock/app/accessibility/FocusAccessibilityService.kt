@@ -8,6 +8,7 @@ import android.content.Intent
 import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
+import android.os.SystemClock
 import android.provider.Settings
 import android.text.TextUtils
 import android.util.Log
@@ -31,6 +32,14 @@ class FocusAccessibilityService : AccessibilityService() {
         private var isBlockingActive = false
         private var allowEmergencyExit = false
         private var lastBlockedPackage: String? = null
+
+        /// Ventana para ignorar la misma intercepción detectada dos veces
+        /// (evento de ventana + chequeo de primer plano). Sin ella un solo
+        /// lanzamiento sumaba varios intentos y reabría la página de bloqueo
+        /// (REQ-BLK-15).
+        private const val DUPLICATE_WINDOW_MS = 500L
+        private var lastHandledPackage: String? = null
+        private var lastHandledAtMs: Long = 0L
 
         /// Intercepciones pendientes desde el último consumo. Un slot único
         /// perdía los intentos rápidos (REQ-BLK-35).
@@ -73,6 +82,8 @@ class FocusAccessibilityService : AccessibilityService() {
         fun clearPendingAttempts() {
             lastBlockedPackage = null
             pendingAttempts = 0
+            lastHandledPackage = null
+            lastHandledAtMs = 0L
         }
 
         /// Reads the pending attempt without consuming it, so the caller can
@@ -226,14 +237,22 @@ class FocusAccessibilityService : AccessibilityService() {
         }
     }
 
+    @Synchronized
     private fun handleForegroundPackage(packageName: String) {
-        if (blockedPackages.contains(packageName)) {
-            Log.d(TAG, "Blocked app detected: $packageName")
-            lastBlockedPackage = packageName
-            pendingAttempts += 1
-            if (!allowEmergencyExit) {
-                navigateToFocusApp()
-            }
+        if (!blockedPackages.contains(packageName)) return
+        val now = SystemClock.elapsedRealtime()
+        if (packageName == lastHandledPackage &&
+            now - lastHandledAtMs < DUPLICATE_WINDOW_MS
+        ) {
+            return
+        }
+        lastHandledPackage = packageName
+        lastHandledAtMs = now
+        Log.d(TAG, "Blocked app detected: $packageName")
+        lastBlockedPackage = packageName
+        pendingAttempts += 1
+        if (!allowEmergencyExit) {
+            navigateToFocusApp()
         }
     }
 
