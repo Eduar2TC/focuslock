@@ -304,6 +304,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           ),
           const SizedBox(height: 8),
           SegmentedButton<String>(
+            expandedInsets: EdgeInsets.zero,
             segments: [
               ButtonSegment(value: 'normal', label: Text(l10n.modeStandard)),
               ButtonSegment(value: 'strict', label: Text(l10n.modeStrict)),
