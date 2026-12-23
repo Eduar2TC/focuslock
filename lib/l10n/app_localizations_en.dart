@@ -126,7 +126,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get focusExitDialogContent =>
-      'Your focus session keeps running in the background. You can resume it from the home screen or the notification.';
+      'Your focus session keeps running in the background. You can resume it from the home screen.';
 
   @override
   String get focusExitDialogStay => 'Keep focusing';
@@ -426,7 +426,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notificationsDisabledHint =>
-      'Notifications are turned off for FocusLock. The session still blocks apps, but you will not see the status notification.';
+      'Notifications are turned off for FocusLock. You will not see the session status notification.';
 
   @override
   String get presessionErrorRequiresApps =>

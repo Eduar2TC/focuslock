@@ -40,7 +40,7 @@
   "focusResume": "Reanudar enfoque",
   "focusPause": "Pausar sesión",
   "focusExitDialogTitle": "¿Abandonar sesión?",
-  "focusExitDialogContent": "Tu sesión de enfoque sigue en segundo plano. Puedes reanudarla desde la pantalla principal o la notificación.",
+  "focusExitDialogContent": "Tu sesión de enfoque sigue en segundo plano. Puedes reanudarla desde la pantalla principal.",
   "focusExitDialogStay": "Seguir enfocado",
   "focusExitDialogExit": "Salir al Inicio",
 
@@ -124,7 +124,7 @@
   "permissionsReconnect": "Reconectar",
   "permissionsRetry": "Reintentar",
   "permissionsNotConnectedHint": "La accesibilidad está activada pero el servicio no está conectado. Abre los ajustes de accesibilidad, desactiva y vuelve a activar FocusLock, y reintenta.",
-  "notificationsDisabledHint": "Las notificaciones de FocusLock están desactivadas. La sesión sigue bloqueando apps, pero no verás la notificación de estado.",
+  "notificationsDisabledHint": "Las notificaciones de FocusLock están desactivadas. No verás la notificación de estado de la sesión.",
   "presessionErrorRequiresApps": "Añade al menos una app que bloquear antes de comenzar.",
   "presessionStandardNoBlockingTitle": "¿Iniciar sin bloqueo?",
   "presessionStandardNoBlockingBody": "FocusLock no tiene los permisos necesarios para bloquear apps. La sesión correrá, pero las apps no se bloquearán.",

@@ -314,7 +314,7 @@ abstract class AppLocalizations {
   /// Exit session dialog content
   ///
   /// In en, this message translates to:
-  /// **'Your focus session keeps running in the background. You can resume it from the home screen or the notification.'**
+  /// **'Your focus session keeps running in the background. You can resume it from the home screen.'**
   String get focusExitDialogContent;
 
   /// Button to stay in the focus session
@@ -794,7 +794,7 @@ abstract class AppLocalizations {
   /// Shown when POST_NOTIFICATIONS is denied on API 33+
   ///
   /// In en, this message translates to:
-  /// **'Notifications are turned off for FocusLock. The session still blocks apps, but you will not see the status notification.'**
+  /// **'Notifications are turned off for FocusLock. You will not see the session status notification.'**
   String get notificationsDisabledHint;
 
   /// Snackbar when trying to start a session with no apps to block

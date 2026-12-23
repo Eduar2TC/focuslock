@@ -127,7 +127,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get focusExitDialogContent =>
-      'Tu sesión de enfoque sigue en segundo plano. Puedes reanudarla desde la pantalla principal o la notificación.';
+      'Tu sesión de enfoque sigue en segundo plano. Puedes reanudarla desde la pantalla principal.';
 
   @override
   String get focusExitDialogStay => 'Seguir enfocado';
@@ -428,7 +428,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get notificationsDisabledHint =>
-      'Las notificaciones de FocusLock están desactivadas. La sesión sigue bloqueando apps, pero no verás la notificación de estado.';
+      'Las notificaciones de FocusLock están desactivadas. No verás la notificación de estado de la sesión.';
 
   @override
   String get presessionErrorRequiresApps =>

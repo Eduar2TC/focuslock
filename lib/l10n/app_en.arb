@@ -152,7 +152,7 @@
   "@focusExitDialogTitle": {
     "description": "Exit session dialog title"
   },
-  "focusExitDialogContent": "Your focus session keeps running in the background. You can resume it from the home screen or the notification.",
+  "focusExitDialogContent": "Your focus session keeps running in the background. You can resume it from the home screen.",
   "@focusExitDialogContent": {
     "description": "Exit session dialog content"
   },
@@ -525,7 +525,7 @@
     "description": "Re-check the permission state"
   },
   "permissionsNotConnectedHint": "Accessibility is enabled but the service is not connected. Open accessibility settings, turn FocusLock off and on, then retry.",
-  "notificationsDisabledHint": "Notifications are turned off for FocusLock. The session still blocks apps, but you will not see the status notification.",
+  "notificationsDisabledHint": "Notifications are turned off for FocusLock. You will not see the session status notification.",
   "@notificationsDisabledHint": {
     "description": "Shown when POST_NOTIFICATIONS is denied on API 33+"
   },
