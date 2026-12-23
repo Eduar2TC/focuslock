@@ -18,6 +18,7 @@ import 'package:focuslock/features/focus/presentation/pages/focus_page.dart';
 import 'package:focuslock/features/focus/presentation/pages/pre_session_page.dart';
 import 'package:focuslock/features/settings/data/repositories/settings_repository.dart';
 import 'package:focuslock/features/settings/presentation/pages/settings_page.dart';
+import 'package:focuslock/features/statistics/presentation/pages/statistics_page.dart';
 import 'package:focuslock/l10n/app_localizations.dart';
 import 'package:focuslock/shared/theme/app_theme.dart';
 
@@ -263,5 +264,70 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
 
     expect(controller.state, isNull);
+  });
+
+  testWidgets('Delete history dialog uses a destructive action and cancels',
+      (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final settings = SettingsRepository(prefs);
+
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        settingsRepositoryProvider.overrideWith((ref) => settings),
+      ],
+      child: _app(const SettingsPage(), l10n),
+    ));
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.text(l10n.settingsDeleteHistory),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text(l10n.settingsDeleteHistory));
+    await tester.pumpAndSettle();
+
+    expect(find.text(l10n.settingsDeleteDialogTitle), findsOneWidget);
+    final deleteButton = tester.widget<TextButton>(
+      find.ancestor(
+        of: find.text(l10n.commonDelete),
+        matching: find.byType(TextButton),
+      ),
+    );
+    expect(
+      deleteButton.style?.foregroundColor?.resolve(const <WidgetState>{}),
+      AppTheme.errorColor,
+    );
+
+    await tester.tap(find.text(l10n.commonCancel));
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.settingsDeleteDialogTitle), findsNothing);
+  });
+
+  testWidgets('Statistics empty state shows title, description and CTA',
+      (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        statisticsProvider.overrideWith((ref) async =>
+            computeStatistics(const <FocusSession>[], 0, const [])),
+      ],
+      child: _app(const StatisticsPage(), l10n),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.text(l10n.statsEmptyTodayTitle), findsOneWidget);
+    expect(find.text(l10n.statsEmptyTodayDescription), findsOneWidget);
+    expect(find.text(l10n.statsEmptyTodayCta), findsOneWidget);
   });
 }
