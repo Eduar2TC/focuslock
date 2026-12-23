@@ -294,7 +294,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         : l10n.modeStandardDescriptionNoCancel;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -471,7 +471,7 @@ class _DurationSettingState extends State<_DurationSetting> {
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
-                    color: AppTheme.primaryColor,
+                    color: AppTheme.onPrimaryContainer,
                   ),
                 ),
               ),
