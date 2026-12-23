@@ -327,8 +327,8 @@ class FocusSessionController extends StateNotifier<FocusSessionState?> {
         ),
       );
       _lastNotifiedMinute = _minutesOf(state!);
-    } catch (e) {
-      _blockingError = e.toString();
+    } catch (_) {
+      _blockingError = 'blocking_error';
       _blockingStatus = BlockingStatus.unknown;
     }
     _emitBlocking();
@@ -410,8 +410,8 @@ class FocusSessionController extends StateNotifier<FocusSessionState?> {
       await _nativeService.stopForegroundService();
       _blockingError = null;
       await _refreshBlockingStatus();
-    } catch (e) {
-      _blockingError = e.toString();
+    } catch (_) {
+      _blockingError = 'blocking_error';
     }
     _emitBlocking();
   }
@@ -434,7 +434,7 @@ class FocusSessionController extends StateNotifier<FocusSessionState?> {
     } catch (e) {
       // Leave _sessionSaved false so the next tick retries the save instead
       // of dropping the session.
-      _blockingError = 'session save failed: $e';
+      _blockingError = 'session_save_failed';
       _emitBlocking();
     } finally {
       _completing = false;

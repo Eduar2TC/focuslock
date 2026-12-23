@@ -69,11 +69,11 @@ class _AppsPageState extends ConsumerState<AppsPage>
           _loadError = null;
         });
       }
-    } catch (e) {
+    } catch (_) {
       if (mounted) {
         setState(() {
           _isLoading = false;
-          _loadError = e.toString();
+          _loadError = 'load_error';
         });
       }
     }
