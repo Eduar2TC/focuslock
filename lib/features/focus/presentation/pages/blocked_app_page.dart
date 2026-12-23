@@ -37,11 +37,11 @@ class _BlockedAppPageState extends ConsumerState<BlockedAppPage> {
 
       await ref.read(focusSessionControllerProvider.notifier).restoreActiveSession(active);
       await _consumeAttempt();
-    } catch (e) {
+    } catch (_) {
       // Non-fatal: fall back to the default task/empty state, but the failure
       // stays observable (REQ-BLK-21).
       if (!mounted) return;
-      ref.read(blockingErrorProvider.notifier).state = e.toString();
+      ref.read(blockingErrorProvider.notifier).state = 'blocking_error';
     }
   }
 
@@ -73,11 +73,11 @@ class _BlockedAppPageState extends ConsumerState<BlockedAppPage> {
       await ref
           .read(focusSessionControllerProvider.notifier)
           .onBlockedAppAttempts(count);
-    } catch (e) {
+    } catch (_) {
       // Non-fatal: the card falls back to the generic copy, but the failure
       // stays observable (REQ-BLK-21).
       if (!mounted) return;
-      ref.read(blockingErrorProvider.notifier).state = e.toString();
+      ref.read(blockingErrorProvider.notifier).state = 'blocking_error';
     }
   }
 
@@ -419,10 +419,10 @@ class _BlockedAppPageState extends ConsumerState<BlockedAppPage> {
                       await ref
                           .read(focusSessionControllerProvider.notifier)
                           .cancel();
-                    } catch (e) {
+                    } catch (_) {
                       if (mounted) {
                         ref.read(blockingErrorProvider.notifier).state =
-                            e.toString();
+                            'blocking_error';
                       }
                     }
                     if (!mounted) return;

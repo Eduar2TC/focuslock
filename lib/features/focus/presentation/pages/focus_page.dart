@@ -83,11 +83,11 @@ class _FocusPageState extends ConsumerState<FocusPage>
       if (!mounted) return;
       ref.read(notificationsEnabledProvider.notifier).state =
           result['notifications'] ?? true;
-    } catch (e) {
+    } catch (_) {
       // Non-Android environment: leave the default (enabled), but do not
       // swallow the failure silently (REQ-BLK-21).
       if (!mounted) return;
-      ref.read(blockingErrorProvider.notifier).state = e.toString();
+      ref.read(blockingErrorProvider.notifier).state = 'blocking_error';
     }
   }
 
@@ -130,10 +130,10 @@ class _FocusPageState extends ConsumerState<FocusPage>
           context.go('/blocked-app');
         }
       }
-    } catch (e) {
+    } catch (_) {
       // El fallo del puente no puede quedar mudo (REQ-BLK-21).
       if (!mounted) return;
-      ref.read(blockingErrorProvider.notifier).state = e.toString();
+      ref.read(blockingErrorProvider.notifier).state = 'blocking_error';
     }
   }
 
@@ -169,11 +169,11 @@ class _FocusPageState extends ConsumerState<FocusPage>
       if (active != null && active.isActive && mounted) {
         await controller.restoreActiveSession(active);
       }
-    } catch (e) {
+    } catch (_) {
       // Restore failure is observable: the user can start a fresh session
       // (REQ-BLK-21).
       if (!mounted) return;
-      ref.read(blockingErrorProvider.notifier).state = e.toString();
+      ref.read(blockingErrorProvider.notifier).state = 'blocking_error';
     }
   }
 
@@ -584,10 +584,10 @@ class _FocusPageState extends ConsumerState<FocusPage>
                             await ref
                                 .read(focusSessionControllerProvider.notifier)
                                 .cancel();
-                          } catch (e) {
+                          } catch (_) {
                             if (mounted) {
                               ref.read(blockingErrorProvider.notifier).state =
-                                  e.toString();
+                                  'blocking_error';
                             }
                           }
                           if (!mounted) return;
