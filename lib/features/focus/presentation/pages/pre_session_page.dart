@@ -168,13 +168,15 @@ class _PreSessionPageState extends ConsumerState<PreSessionPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 8,
+          runSpacing: 4,
           children: [
-            Expanded(
-              child: Text(
-                l10n.presessionDurationLabel,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(fontSize: 15),
-              ),
+            Text(
+              l10n.presessionDurationLabel,
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(fontSize: 15),
             ),
             TextButton(
               onPressed: () => _showCustomDurationSheet(l10n),
@@ -185,7 +187,13 @@ class _PreSessionPageState extends ConsumerState<PreSessionPage> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(l10n.presessionCustom),
+                  Flexible(
+                    child: Text(
+                      l10n.presessionCustom,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
                   const SizedBox(width: 2),
                   const Icon(Icons.tune, size: 14),
                 ],
@@ -197,46 +205,55 @@ class _PreSessionPageState extends ConsumerState<PreSessionPage> {
         Row(
           children: _durationOptions.map((minutes) {
             final isSelected = _selectedDuration == minutes;
+            void select() =>
+                setState(() => _selectedDuration = minutes);
             return Expanded(
-              child: PressableScale(
-                onTap: () => setState(() => _selectedDuration = minutes),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  curve: Curves.easeOut,
-                  margin: const EdgeInsets.symmetric(horizontal: 2.5),
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  decoration: BoxDecoration(
-                    color: isSelected
-                        ? AppTheme.primaryContainer
-                        : AppTheme.surfaceContainerHigh,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Column(
-                    children: [
-                      Text(
-                        '$minutes',
-                        style: TextStyle(
-                          fontFamily: AppTheme.fontFamily,
-                          fontSize: 20,
-                          fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
-                          color: isSelected
-                              ? AppTheme.onPrimaryContainer
-                              : AppTheme.onSurfaceVariant,
+              child: Semantics(
+                button: true,
+                selected: isSelected,
+                label: '$minutes ${l10n.presessionMin}',
+                excludeSemantics: true,
+                onTap: select,
+                child: PressableScale(
+                  onTap: select,
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    curve: Curves.easeOut,
+                    margin: const EdgeInsets.symmetric(horizontal: 2.5),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    decoration: BoxDecoration(
+                      color: isSelected
+                          ? AppTheme.primaryContainer
+                          : AppTheme.surfaceContainerHigh,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Column(
+                      children: [
+                        Text(
+                          '$minutes',
+                          style: TextStyle(
+                            fontFamily: AppTheme.fontFamily,
+                            fontSize: 20,
+                            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
+                            color: isSelected
+                                ? AppTheme.onPrimaryContainer
+                                : AppTheme.onSurfaceVariant,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        l10n.presessionMin,
-                        style: TextStyle(
-                          fontFamily: AppTheme.fontFamily,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: isSelected
-                              ? AppTheme.onPrimaryContainer
-                              : AppTheme.onSurfaceVariant,
+                        const SizedBox(height: 2),
+                        Text(
+                          l10n.presessionMin,
+                          style: TextStyle(
+                            fontFamily: AppTheme.fontFamily,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: isSelected
+                                ? AppTheme.onPrimaryContainer
+                                : AppTheme.onSurfaceVariant,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -274,13 +291,15 @@ class _PreSessionPageState extends ConsumerState<PreSessionPage> {
         Row(
           children: [
             Expanded(
-              child: Row(
+              child: Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
+                runSpacing: 4,
                 children: [
                   Text(
                     l10n.presessionAppsToBlock,
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(fontSize: 15),
                   ),
-                  const SizedBox(width: 8),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     decoration: BoxDecoration(
@@ -331,20 +350,34 @@ class _PreSessionPageState extends ConsumerState<PreSessionPage> {
             children: [
               ...visible.map((app) => _AppBlockChip(app: app)),
               if (extra > 0)
-                PressableScale(
+                Semantics(
+                  button: true,
+                  label: l10n.presessionMoreCount(extra),
+                  excludeSemantics: true,
                   onTap: _openBlockedApps,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: AppTheme.cardColor,
-                      borderRadius: BorderRadius.circular(9999),
-                    ),
-                    child: Text(
-                      l10n.presessionMoreCount(extra),
-                      style: const TextStyle(
-                        fontFamily: AppTheme.fontFamily,
-                        fontSize: 12,
-                        color: AppTheme.onSurfaceVariant,
+                  child: PressableScale(
+                    onTap: _openBlockedApps,
+                    child: SizedBox(
+                      height: 48,
+                      child: Center(
+                        widthFactor: 1,
+                        heightFactor: 1,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: AppTheme.cardColor,
+                            borderRadius: BorderRadius.circular(9999),
+                          ),
+                          child: Text(
+                            l10n.presessionMoreCount(extra),
+                            style: const TextStyle(
+                              fontFamily: AppTheme.fontFamily,
+                              fontSize: 12,
+                              color: AppTheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -556,22 +589,33 @@ class _ModeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return PressableScale(
+    final semanticsLabel = recommended
+        ? '$title. $description. ${l10n.modeRecommended}'
+        : '$title. $description';
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: semanticsLabel,
+      excludeSemantics: true,
       onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        curve: Curves.easeOut,
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: selected
-              ? AppTheme.surfaceContainerHighest
-              : AppTheme.surfaceContainerHigh,
-          borderRadius: BorderRadius.circular(12),
-          border: selected
-              ? Border.all(color: AppTheme.primaryColor.withValues(alpha: 0.4), width: 1)
-              : null,
-        ),
-        child: Row(
+      child: PressableScale(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOut,
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: selected
+                ? AppTheme.surfaceContainerHighest
+                : AppTheme.surfaceContainerHigh,
+            borderRadius: BorderRadius.circular(12),
+            border: selected
+                ? Border.all(
+                    color: AppTheme.primaryColor.withValues(alpha: 0.4),
+                    width: 1)
+                : null,
+          ),
+          child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
@@ -627,14 +671,18 @@ class _ModeCard extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 6),
-                  Text(
-                    description,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 13),
-                  ),
-                ],
+                    Text(
+                      description,
+                      style: Theme.of(context)
+                          .textTheme
+                          .bodySmall
+                          ?.copyWith(fontSize: 13),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

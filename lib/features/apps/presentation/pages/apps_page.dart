@@ -229,18 +229,15 @@ class _AppsPageState extends ConsumerState<AppsPage>
       itemCount: _installedApps.length,
       itemBuilder: (context, index) {
         final app = _installedApps[index];
-        return ListTile(
-          onTap: () => _toggleApp(app),
+        return SwitchListTile(
+          value: _isAppBlocked(app.packageName),
+          onChanged: (_) => _toggleApp(app),
           title: Text(app.appName),
           subtitle: Text(
             app.packageName,
             style: Theme.of(context).textTheme.bodySmall,
           ),
-          trailing: Switch(
-            value: _isAppBlocked(app.packageName),
-            onChanged: (_) => _toggleApp(app),
-            activeThumbColor: AppTheme.primaryColor,
-          ),
+          activeThumbColor: AppTheme.primaryColor,
         );
       },
     );

@@ -798,7 +798,8 @@ class _PeriodSwitcher extends StatelessWidget {
     const labels = _PeriodMeta();
 
     return Container(
-      height: 48,
+      // 54 - 2×3 de padding = 48 dp de área táctil por opción.
+      height: 54,
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
         color: AppTheme.surfaceContainerLow,
@@ -820,26 +821,36 @@ class _PeriodSwitcher extends StatelessWidget {
   Widget _buildItem(StatsPeriod value, String label) {
     final selected = period == value;
     return Expanded(
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: Semantics(
+        button: true,
+        selected: selected,
+        label: label,
+        excludeSemantics: true,
         onTap: () => onChanged(value),
-        child: Container(
-          height: double.infinity,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: selected ? AppTheme.cardColor : Colors.transparent,
-            borderRadius: BorderRadius.circular(9),
-            border: selected
-                ? Border.all(color: AppTheme.primaryColor.withValues(alpha: 0.25))
-                : null,
-          ),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontFamily: AppTheme.fontFamily,
-              fontSize: 12,
-              fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-              color: selected ? AppTheme.primaryColor : AppTheme.onSurfaceVariant,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => onChanged(value),
+          child: Container(
+            height: double.infinity,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: selected ? AppTheme.cardColor : Colors.transparent,
+              borderRadius: BorderRadius.circular(9),
+              border: selected
+                  ? Border.all(
+                      color: AppTheme.primaryColor.withValues(alpha: 0.25))
+                  : null,
+            ),
+            child: Text(
+              label,
+              style: TextStyle(
+                fontFamily: AppTheme.fontFamily,
+                fontSize: 12,
+                fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                color: selected
+                    ? AppTheme.primaryColor
+                    : AppTheme.onSurfaceVariant,
+              ),
             ),
           ),
         ),
@@ -946,7 +957,7 @@ class _BarChart extends StatelessWidget {
             color: bar.highlighted
                 ? AppTheme.primaryColor
                 : (bar.value == Duration.zero
-                    ? AppTheme.outlineColor.withValues(alpha: 0.5)
+                    ? AppTheme.outlineColor
                     : AppTheme.onSurfaceVariant),
           ),
         ),
