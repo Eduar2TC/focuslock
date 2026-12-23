@@ -1,8 +1,11 @@
 package com.focuslock.app
 
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.Service
 import android.content.Context
+import android.content.Intent
 import android.database.sqlite.SQLiteDatabase
 import android.os.Build
 import android.os.ParcelFileDescriptor
@@ -227,13 +230,71 @@ class BlockingInstrumentedTest {
         assertFalse("silent: vibration", channel.shouldVibrate())
     }
 
-    @Test
-    fun playAlertPostsNotificationOnSelectedChannel() {
+    private fun grantNotificationPermission() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val pfd = InstrumentationRegistry.getInstrumentation().uiAutomation
                 .executeShellCommand("pm grant ${context.packageName} android.permission.POST_NOTIFICATIONS")
             ParcelFileDescriptor.AutoCloseInputStream(pfd).use { it.readBytes() }
         }
+    }
+
+    @Test
+    fun foregroundServiceNullIntentRestartRearmsAndRecomputesCopy() {
+        grantNotificationPermission()
+        seedSession("it-null-intent", "running")
+        BlockingStateStore.save(
+            context,
+            state("it-null-intent").copy(
+                notificationBody = "Deep work - 25 minutos restantes",
+                phaseEndAtMs = System.currentTimeMillis() + 3 * 60_000L,
+            )
+        )
+
+        val manager = context.getSystemService(NotificationManager::class.java)
+        context.startForegroundService(Intent(context, FocusForegroundService::class.java))
+        try {
+            assertTrue(
+                "foreground service did not start",
+                waitFor { FocusForegroundService.currentInstanceForTest != null }
+            )
+            val service = FocusForegroundService.currentInstanceForTest!!
+            // START_STICKY restart: null intent, copy from the store and
+            // minutes recomputed from phaseEndAtMs (REQ-BLK-03 / REQ-BLK-32).
+            assertEquals(Service.START_STICKY, service.onStartCommand(null, 0, 2))
+
+            val posted = waitFor {
+                manager.activeNotifications.any { active ->
+                    active.id == FocusForegroundService.NOTIFICATION_ID &&
+                        active.notification.extras
+                            .getCharSequence(Notification.EXTRA_TEXT)?.toString() ==
+                        "Deep work - 3 minutos restantes"
+                }
+            }
+            assertTrue(
+                "restarted service did not recompute the persisted copy: " +
+                    manager.activeNotifications.joinToString { active ->
+                        "${active.id}:" +
+                            active.notification.extras
+                                .getCharSequence(Notification.EXTRA_TEXT)?.toString()
+                    },
+                posted
+            )
+
+            val rearmed = waitFor {
+                val status = FocusAccessibilityService.currentStatus(context)
+                status["armed"] == true &&
+                    (status["packages"] as List<*>).contains("com.example.blocked")
+            }
+            assertTrue("restarted service did not re-arm blocking from the store", rearmed)
+        } finally {
+            context.stopService(Intent(context, FocusForegroundService::class.java))
+            waitFor { FocusForegroundService.currentInstanceForTest == null }
+        }
+    }
+
+    @Test
+    fun playAlertPostsNotificationOnSelectedChannel() {
+        grantNotificationPermission()
         val manager = context.getSystemService(NotificationManager::class.java)
         FocusForegroundService.ensureAlertChannels(manager)
         val alerts = FocusNotificationManager(context)

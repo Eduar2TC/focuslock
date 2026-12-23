@@ -84,6 +84,10 @@ class FocusForegroundService : Service() {
         const val NOTIFICATION_ID = 1
         const val NOTIFICATION_ID_ALERT = 2
 
+        /** Live instance while the service exists; used by instrumented tests. */
+        @Volatile
+        internal var currentInstanceForTest: FocusForegroundService? = null
+
         /**
          * Copy for the foreground notification. On a START_STICKY restart
          * ([isRestart] true, null intent) it falls back to the persisted copy
@@ -130,8 +134,14 @@ class FocusForegroundService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        currentInstanceForTest = this
         createNotificationChannel()
         createAlertNotificationChannel()
+    }
+
+    override fun onDestroy() {
+        if (currentInstanceForTest === this) currentInstanceForTest = null
+        super.onDestroy()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
