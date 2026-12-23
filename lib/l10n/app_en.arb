@@ -258,12 +258,9 @@
   "@settingsExportSuccess": {
     "description": "Export success message"
   },
-  "settingsExportError": "Export failed: {error}",
+  "settingsExportError": "Could not export data.",
   "@settingsExportError": {
-    "description": "Export error message",
-    "placeholders": {
-      "error": {"type": "String"}
-    }
+    "description": "Export error message"
   },
   "settingsDeleteDialogTitle": "Delete all history",
   "@settingsDeleteDialogTitle": {
@@ -277,12 +274,9 @@
   "@settingsDeleteSuccess": {
     "description": "Delete success message"
   },
-  "settingsDeleteError": "Delete failed: {error}",
+  "settingsDeleteError": "Could not delete history.",
   "@settingsDeleteError": {
-    "description": "Delete error message",
-    "placeholders": {
-      "error": {"type": "String"}
-    }
+    "description": "Delete error message"
   },
 
   "statsAppbarTitle": "Statistics",
@@ -536,6 +530,7 @@
     "description": "Continue button on the permissions gate"
   },
   "presessionErrorRequiresApps": "Add at least one app to block before starting.",
+  "sessionActionError": "Could not complete the action. Try again.",
   "presessionStandardNoBlockingTitle": "Start without blocking?",
   "@presessionStandardNoBlockingTitle": {
     "description": "Title of the dialog shown in standard mode when permissions are missing"

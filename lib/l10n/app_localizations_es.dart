@@ -206,9 +206,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get settingsExportSuccess => 'Datos exportados correctamente';
 
   @override
-  String settingsExportError(String error) {
-    return 'Error al exportar: $error';
-  }
+  String get settingsExportError => 'No se pudieron exportar los datos.';
 
   @override
   String get settingsDeleteDialogTitle => 'Eliminar todo el historial';
@@ -221,9 +219,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get settingsDeleteSuccess => 'Historial eliminado correctamente';
 
   @override
-  String settingsDeleteError(String error) {
-    return 'Error al eliminar: $error';
-  }
+  String get settingsDeleteError => 'No se pudo eliminar el historial.';
 
   @override
   String get statsAppbarTitle => 'Estadísticas';
@@ -433,6 +429,10 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get presessionErrorRequiresApps =>
       'Añade al menos una app que bloquear antes de comenzar.';
+
+  @override
+  String get sessionActionError =>
+      'No se pudo completar la acción. Inténtalo de nuevo.';
 
   @override
   String get presessionStandardNoBlockingTitle => '¿Iniciar sin bloqueo?';

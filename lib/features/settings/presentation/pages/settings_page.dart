@@ -193,11 +193,11 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(l10n.settingsExportSuccess)),
       );
-    } catch (e) {
+    } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-            content: Text(l10n.settingsExportError(e.toString())),
+            content: Text(l10n.settingsExportError),
             backgroundColor: AppTheme.errorColor),
       );
     }
@@ -250,11 +250,11 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(l10n.settingsDeleteSuccess)),
       );
-    } catch (e) {
+    } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-            content: Text(l10n.settingsDeleteError(e.toString())),
+            content: Text(l10n.settingsDeleteError),
             backgroundColor: AppTheme.errorColor),
       );
     }

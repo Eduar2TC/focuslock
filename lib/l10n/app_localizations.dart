@@ -470,8 +470,8 @@ abstract class AppLocalizations {
   /// Export error message
   ///
   /// In en, this message translates to:
-  /// **'Export failed: {error}'**
-  String settingsExportError(String error);
+  /// **'Could not export data.'**
+  String get settingsExportError;
 
   /// Delete dialog title
   ///
@@ -494,8 +494,8 @@ abstract class AppLocalizations {
   /// Delete error message
   ///
   /// In en, this message translates to:
-  /// **'Delete failed: {error}'**
-  String settingsDeleteError(String error);
+  /// **'Could not delete history.'**
+  String get settingsDeleteError;
 
   /// Statistics page title
   ///
@@ -802,6 +802,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add at least one app to block before starting.'**
   String get presessionErrorRequiresApps;
+
+  /// No description provided for @sessionActionError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not complete the action. Try again.'**
+  String get sessionActionError;
 
   /// Title of the dialog shown in standard mode when permissions are missing
   ///

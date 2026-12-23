@@ -204,9 +204,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsExportSuccess => 'Data exported successfully';
 
   @override
-  String settingsExportError(String error) {
-    return 'Export failed: $error';
-  }
+  String get settingsExportError => 'Could not export data.';
 
   @override
   String get settingsDeleteDialogTitle => 'Delete all history';
@@ -219,9 +217,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsDeleteSuccess => 'History deleted successfully';
 
   @override
-  String settingsDeleteError(String error) {
-    return 'Delete failed: $error';
-  }
+  String get settingsDeleteError => 'Could not delete history.';
 
   @override
   String get statsAppbarTitle => 'Statistics';
@@ -431,6 +427,9 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get presessionErrorRequiresApps =>
       'Add at least one app to block before starting.';
+
+  @override
+  String get sessionActionError => 'Could not complete the action. Try again.';
 
   @override
   String get presessionStandardNoBlockingTitle => 'Start without blocking?';

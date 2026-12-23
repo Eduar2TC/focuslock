@@ -518,10 +518,12 @@ class _PreSessionPageState extends ConsumerState<PreSessionPage> {
       ref.read(blockedAppAttemptProvider.notifier).state = null;
       if (!mounted) return;
       context.push('/focus');
-    } catch (e) {
+    } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('$e')),
+        SnackBar(
+          content: Text(AppLocalizations.of(context)!.sessionActionError),
+        ),
       );
     }
   }
