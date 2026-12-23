@@ -79,7 +79,7 @@
   "statsTotalFocusTimeLabel": "Tiempo enfocado",
   "statsCurrentStreakLabel": "Racha actual",
   "statsTodayLabel": "Hoy",
-  "statsEmptyTodayTitle": "Sin sesiones en los últimos 30 días",
+  "statsEmptyTodayTitle": "Aún no hay sesiones completadas",
   "statsEmptyTodayDescription": "Inicia una sesión de enfoque para ver tu progreso aquí.",
   "statsEmptyTodayCta": "Iniciar enfoque",
   "statsSubtitle": "Métricas de enfoque y bienestar digital",

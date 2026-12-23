@@ -305,7 +305,7 @@
   "@statsTodayLabel": {
     "description": "Today section label"
   },
-  "statsEmptyTodayTitle": "No sessions in the last 30 days",
+  "statsEmptyTodayTitle": "No completed sessions yet",
   "@statsEmptyTodayTitle": {
     "description": "Empty today title"
   },

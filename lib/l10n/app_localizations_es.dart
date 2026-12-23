@@ -241,7 +241,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get statsTodayLabel => 'Hoy';
 
   @override
-  String get statsEmptyTodayTitle => 'Sin sesiones en los últimos 30 días';
+  String get statsEmptyTodayTitle => 'Aún no hay sesiones completadas';
 
   @override
   String get statsEmptyTodayDescription =>

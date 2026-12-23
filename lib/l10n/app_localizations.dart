@@ -530,7 +530,7 @@ abstract class AppLocalizations {
   /// Empty today title
   ///
   /// In en, this message translates to:
-  /// **'No sessions in the last 30 days'**
+  /// **'No completed sessions yet'**
   String get statsEmptyTodayTitle;
 
   /// Empty today description
