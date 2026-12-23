@@ -88,6 +88,14 @@ class $FocusSessionsTable extends FocusSessions
       type: DriftSqlType.int,
       requiredDuringInsert: false,
       defaultValue: const Constant(0));
+  static const VerificationMeta _enforcementLevelMeta =
+      const VerificationMeta('enforcementLevel');
+  @override
+  late final GeneratedColumn<String> enforcementLevel = GeneratedColumn<String>(
+      'enforcement_level', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant('normal'));
   @override
   List<GeneratedColumn> get $columns => [
         id,
@@ -101,7 +109,8 @@ class $FocusSessionsTable extends FocusSessions
         completedCycles,
         interruptions,
         blockedAttempts,
-        score
+        score,
+        enforcementLevel
       ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -182,6 +191,12 @@ class $FocusSessionsTable extends FocusSessions
       context.handle(
           _scoreMeta, score.isAcceptableOrUnknown(data['score']!, _scoreMeta));
     }
+    if (data.containsKey('enforcement_level')) {
+      context.handle(
+          _enforcementLevelMeta,
+          enforcementLevel.isAcceptableOrUnknown(
+              data['enforcement_level']!, _enforcementLevelMeta));
+    }
     return context;
   }
 
@@ -215,6 +230,8 @@ class $FocusSessionsTable extends FocusSessions
           .read(DriftSqlType.int, data['${effectivePrefix}blocked_attempts'])!,
       score: attachedDatabase.typeMapping
           .read(DriftSqlType.int, data['${effectivePrefix}score'])!,
+      enforcementLevel: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}enforcement_level'])!,
     );
   }
 
@@ -237,6 +254,11 @@ class FocusSession extends DataClass implements Insertable<FocusSession> {
   final int interruptions;
   final int blockedAttempts;
   final int score;
+
+  /// Enforcement mode the session was started with ('strict' / 'normal').
+  /// A session keeps its own mode: changing the global setting later must not
+  /// weaken a strict session that is already running (ADR-003).
+  final String enforcementLevel;
   const FocusSession(
       {required this.id,
       required this.task,
@@ -249,7 +271,8 @@ class FocusSession extends DataClass implements Insertable<FocusSession> {
       required this.completedCycles,
       required this.interruptions,
       required this.blockedAttempts,
-      required this.score});
+      required this.score,
+      required this.enforcementLevel});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -267,6 +290,7 @@ class FocusSession extends DataClass implements Insertable<FocusSession> {
     map['interruptions'] = Variable<int>(interruptions);
     map['blocked_attempts'] = Variable<int>(blockedAttempts);
     map['score'] = Variable<int>(score);
+    map['enforcement_level'] = Variable<String>(enforcementLevel);
     return map;
   }
 
@@ -286,6 +310,7 @@ class FocusSession extends DataClass implements Insertable<FocusSession> {
       interruptions: Value(interruptions),
       blockedAttempts: Value(blockedAttempts),
       score: Value(score),
+      enforcementLevel: Value(enforcementLevel),
     );
   }
 
@@ -305,6 +330,7 @@ class FocusSession extends DataClass implements Insertable<FocusSession> {
       interruptions: serializer.fromJson<int>(json['interruptions']),
       blockedAttempts: serializer.fromJson<int>(json['blockedAttempts']),
       score: serializer.fromJson<int>(json['score']),
+      enforcementLevel: serializer.fromJson<String>(json['enforcementLevel']),
     );
   }
   @override
@@ -323,6 +349,7 @@ class FocusSession extends DataClass implements Insertable<FocusSession> {
       'interruptions': serializer.toJson<int>(interruptions),
       'blockedAttempts': serializer.toJson<int>(blockedAttempts),
       'score': serializer.toJson<int>(score),
+      'enforcementLevel': serializer.toJson<String>(enforcementLevel),
     };
   }
 
@@ -338,7 +365,8 @@ class FocusSession extends DataClass implements Insertable<FocusSession> {
           int? completedCycles,
           int? interruptions,
           int? blockedAttempts,
-          int? score}) =>
+          int? score,
+          String? enforcementLevel}) =>
       FocusSession(
         id: id ?? this.id,
         task: task ?? this.task,
@@ -352,6 +380,7 @@ class FocusSession extends DataClass implements Insertable<FocusSession> {
         interruptions: interruptions ?? this.interruptions,
         blockedAttempts: blockedAttempts ?? this.blockedAttempts,
         score: score ?? this.score,
+        enforcementLevel: enforcementLevel ?? this.enforcementLevel,
       );
   FocusSession copyWithCompanion(FocusSessionsCompanion data) {
     return FocusSession(
@@ -377,6 +406,9 @@ class FocusSession extends DataClass implements Insertable<FocusSession> {
           ? data.blockedAttempts.value
           : this.blockedAttempts,
       score: data.score.present ? data.score.value : this.score,
+      enforcementLevel: data.enforcementLevel.present
+          ? data.enforcementLevel.value
+          : this.enforcementLevel,
     );
   }
 
@@ -394,7 +426,8 @@ class FocusSession extends DataClass implements Insertable<FocusSession> {
           ..write('completedCycles: $completedCycles, ')
           ..write('interruptions: $interruptions, ')
           ..write('blockedAttempts: $blockedAttempts, ')
-          ..write('score: $score')
+          ..write('score: $score, ')
+          ..write('enforcementLevel: $enforcementLevel')
           ..write(')'))
         .toString();
   }
@@ -412,7 +445,8 @@ class FocusSession extends DataClass implements Insertable<FocusSession> {
       completedCycles,
       interruptions,
       blockedAttempts,
-      score);
+      score,
+      enforcementLevel);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -428,7 +462,8 @@ class FocusSession extends DataClass implements Insertable<FocusSession> {
           other.completedCycles == this.completedCycles &&
           other.interruptions == this.interruptions &&
           other.blockedAttempts == this.blockedAttempts &&
-          other.score == this.score);
+          other.score == this.score &&
+          other.enforcementLevel == this.enforcementLevel);
 }
 
 class FocusSessionsCompanion extends UpdateCompanion<FocusSession> {
@@ -444,6 +479,7 @@ class FocusSessionsCompanion extends UpdateCompanion<FocusSession> {
   final Value<int> interruptions;
   final Value<int> blockedAttempts;
   final Value<int> score;
+  final Value<String> enforcementLevel;
   const FocusSessionsCompanion({
     this.id = const Value.absent(),
     this.task = const Value.absent(),
@@ -457,6 +493,7 @@ class FocusSessionsCompanion extends UpdateCompanion<FocusSession> {
     this.interruptions = const Value.absent(),
     this.blockedAttempts = const Value.absent(),
     this.score = const Value.absent(),
+    this.enforcementLevel = const Value.absent(),
   });
   FocusSessionsCompanion.insert({
     this.id = const Value.absent(),
@@ -471,6 +508,7 @@ class FocusSessionsCompanion extends UpdateCompanion<FocusSession> {
     this.interruptions = const Value.absent(),
     this.blockedAttempts = const Value.absent(),
     this.score = const Value.absent(),
+    this.enforcementLevel = const Value.absent(),
   })  : task = Value(task),
         startedAt = Value(startedAt),
         plannedSeconds = Value(plannedSeconds),
@@ -490,6 +528,7 @@ class FocusSessionsCompanion extends UpdateCompanion<FocusSession> {
     Expression<int>? interruptions,
     Expression<int>? blockedAttempts,
     Expression<int>? score,
+    Expression<String>? enforcementLevel,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -504,6 +543,7 @@ class FocusSessionsCompanion extends UpdateCompanion<FocusSession> {
       if (interruptions != null) 'interruptions': interruptions,
       if (blockedAttempts != null) 'blocked_attempts': blockedAttempts,
       if (score != null) 'score': score,
+      if (enforcementLevel != null) 'enforcement_level': enforcementLevel,
     });
   }
 
@@ -519,7 +559,8 @@ class FocusSessionsCompanion extends UpdateCompanion<FocusSession> {
       Value<int>? completedCycles,
       Value<int>? interruptions,
       Value<int>? blockedAttempts,
-      Value<int>? score}) {
+      Value<int>? score,
+      Value<String>? enforcementLevel}) {
     return FocusSessionsCompanion(
       id: id ?? this.id,
       task: task ?? this.task,
@@ -533,6 +574,7 @@ class FocusSessionsCompanion extends UpdateCompanion<FocusSession> {
       interruptions: interruptions ?? this.interruptions,
       blockedAttempts: blockedAttempts ?? this.blockedAttempts,
       score: score ?? this.score,
+      enforcementLevel: enforcementLevel ?? this.enforcementLevel,
     );
   }
 
@@ -575,6 +617,9 @@ class FocusSessionsCompanion extends UpdateCompanion<FocusSession> {
     if (score.present) {
       map['score'] = Variable<int>(score.value);
     }
+    if (enforcementLevel.present) {
+      map['enforcement_level'] = Variable<String>(enforcementLevel.value);
+    }
     return map;
   }
 
@@ -592,7 +637,8 @@ class FocusSessionsCompanion extends UpdateCompanion<FocusSession> {
           ..write('completedCycles: $completedCycles, ')
           ..write('interruptions: $interruptions, ')
           ..write('blockedAttempts: $blockedAttempts, ')
-          ..write('score: $score')
+          ..write('score: $score, ')
+          ..write('enforcementLevel: $enforcementLevel')
           ..write(')'))
         .toString();
   }
@@ -623,6 +669,7 @@ typedef $$FocusSessionsTableCreateCompanionBuilder = FocusSessionsCompanion
   Value<int> interruptions,
   Value<int> blockedAttempts,
   Value<int> score,
+  Value<String> enforcementLevel,
 });
 typedef $$FocusSessionsTableUpdateCompanionBuilder = FocusSessionsCompanion
     Function({
@@ -638,6 +685,7 @@ typedef $$FocusSessionsTableUpdateCompanionBuilder = FocusSessionsCompanion
   Value<int> interruptions,
   Value<int> blockedAttempts,
   Value<int> score,
+  Value<String> enforcementLevel,
 });
 
 class $$FocusSessionsTableTableManager extends RootTableManager<
@@ -669,6 +717,7 @@ class $$FocusSessionsTableTableManager extends RootTableManager<
             Value<int> interruptions = const Value.absent(),
             Value<int> blockedAttempts = const Value.absent(),
             Value<int> score = const Value.absent(),
+            Value<String> enforcementLevel = const Value.absent(),
           }) =>
               FocusSessionsCompanion(
             id: id,
@@ -683,6 +732,7 @@ class $$FocusSessionsTableTableManager extends RootTableManager<
             interruptions: interruptions,
             blockedAttempts: blockedAttempts,
             score: score,
+            enforcementLevel: enforcementLevel,
           ),
           createCompanionCallback: ({
             Value<int> id = const Value.absent(),
@@ -697,6 +747,7 @@ class $$FocusSessionsTableTableManager extends RootTableManager<
             Value<int> interruptions = const Value.absent(),
             Value<int> blockedAttempts = const Value.absent(),
             Value<int> score = const Value.absent(),
+            Value<String> enforcementLevel = const Value.absent(),
           }) =>
               FocusSessionsCompanion.insert(
             id: id,
@@ -711,6 +762,7 @@ class $$FocusSessionsTableTableManager extends RootTableManager<
             interruptions: interruptions,
             blockedAttempts: blockedAttempts,
             score: score,
+            enforcementLevel: enforcementLevel,
           ),
         ));
 }
@@ -777,6 +829,11 @@ class $$FocusSessionsTableFilterComposer
       column: $state.table.score,
       builder: (column, joinBuilders) =>
           ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get enforcementLevel => $state.composableBuilder(
+      column: $state.table.enforcementLevel,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 }
 
 class $$FocusSessionsTableOrderingComposer
@@ -839,6 +896,11 @@ class $$FocusSessionsTableOrderingComposer
 
   ColumnOrderings<int> get score => $state.composableBuilder(
       column: $state.table.score,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get enforcementLevel => $state.composableBuilder(
+      column: $state.table.enforcementLevel,
       builder: (column, joinBuilders) =>
           ColumnOrderings(column, joinBuilders: joinBuilders));
 }

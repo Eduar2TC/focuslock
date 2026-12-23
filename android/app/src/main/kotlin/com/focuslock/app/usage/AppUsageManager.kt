@@ -1,6 +1,7 @@
 package com.focuslock.app.usage
 
 import android.app.AppOpsManager
+import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.Intent
@@ -77,36 +78,40 @@ class AppUsageManager(private val context: Context) {
 
         val usageStatsManager = context.getSystemService(Context.USAGE_STATS_SERVICE) as? UsageStatsManager ?: return null
         val endTime = System.currentTimeMillis()
-        val beginTime = endTime - 1000 * 60
+        // Look back far enough that an app left open for a while still has
+        // its resume event inside the window.
+        val beginTime = endTime - 30 * 60 * 1000
 
-        val stats = usageStatsManager.queryUsageStats(
-            UsageStatsManager.INTERVAL_DAILY,
-            beginTime,
-            endTime
-        )
-
-        if (stats.isNullOrEmpty()) return null
-
-        var currentApp: InstalledApp? = null
-        var maxTime = 0L
-
-        for (usageStats in stats) {
-            if (usageStats.lastTimeUsed > maxTime) {
-                maxTime = usageStats.lastTimeUsed
-                try {
-                    val pm = context.packageManager
-                    val appInfo = pm.getApplicationInfo(usageStats.packageName, 0)
-                    currentApp = InstalledApp(
-                        packageName = usageStats.packageName,
-                        appName = pm.getApplicationLabel(appInfo).toString(),
-                        icon = null
-                    )
-                } catch (e: PackageManager.NameNotFoundException) {
-                    // App not found
-                }
+        // Walk the recent events and keep the last app that resumed. The
+        // old queryUsageStats approach only looked at apps used in the last
+        // minute, so an app left in the foreground for longer returned null.
+        val events = usageStatsManager.queryEvents(beginTime, endTime)
+        var foregroundPackage: String? = null
+        val event = UsageEvents.Event()
+        val resumedType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            UsageEvents.Event.ACTIVITY_RESUMED
+        } else {
+            @Suppress("DEPRECATION")
+            UsageEvents.Event.MOVE_TO_FOREGROUND
+        }
+        while (events.hasNextEvent()) {
+            events.getNextEvent(event)
+            if (event.eventType == resumedType) {
+                foregroundPackage = event.packageName
             }
         }
 
-        return currentApp
+        val packageName = foregroundPackage ?: return null
+        return try {
+            val pm = context.packageManager
+            val appInfo = pm.getApplicationInfo(packageName, 0)
+            InstalledApp(
+                packageName = packageName,
+                appName = pm.getApplicationLabel(appInfo).toString(),
+                icon = null
+            )
+        } catch (e: PackageManager.NameNotFoundException) {
+            null
+        }
     }
 }

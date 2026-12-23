@@ -17,7 +17,7 @@ FocusLock no es un temporizador Pomodoro. Es un sistema que ayuda al usuario a a
 
 ## Requisitos
 
-- Flutter 3.13+
+- Flutter 3.27+
 - Android SDK 24+ (Android 7.0)
 - Java 17
 
@@ -69,11 +69,13 @@ feature/
 
 ## Motor Pomodoro
 
-El temporizador usa `endTimestamp` como fuente de verdad, no `Timer.periodic`. Esto garantiza precisión después de que Android suspende la app.
+El temporizador usa `endTimestamp` como fuente de verdad del tiempo restante; el `Timer.periodic(1s)` solo dispara el tick y el cálculo. Esto garantiza precisión después de que Android suspende la app.
 
 ```dart
 remaining = endTimestamp - DateTime.now()
 ```
+
+Ver `specs/session-lifecycle.md` para el contrato completo.
 
 ## Máquina de estados
 
@@ -89,27 +91,23 @@ IDLE → PREPARING → FOCUS → PAUSED → FOCUS
 
 | Permiso | Uso |
 |---------|-----|
-| Usage Access | Detectar aplicación en primer plano |
+| Usage Access | Detectar aplicación en primer plano (red de seguridad del bloqueo) |
 | Accessibility Service | Intervenir al abrir app bloqueada |
-| Foreground Service | Mantener sesión activa en background |
+| Foreground Service | Notificación persistente y proceso vivo; el bloqueo se rearma desde estado nativo |
 | Notifications | Notificar estado de sesión |
+
+Ver `specs/permissions.md` y `specs/blocking.md`.
 
 ## Testing
 
 ```bash
 # Unit tests
 flutter test
-
-# Widget tests
-flutter test test/widget/
-
-# Integration tests
-flutter test integration_test/
 ```
 
 ## Estructura de datos
 
-### focus_sessions
+### focus_sessions (Drift/SQLite)
 | Campo | Tipo | Descripción |
 |-------|------|-------------|
 | id | int | Primary key |
@@ -117,27 +115,21 @@ flutter test integration_test/
 | started_at | DateTime | Inicio de sesión |
 | ended_at | DateTime? | Fin de sesión |
 | planned_seconds | int | Duración planeada |
-| actual_seconds | int | Duración real |
+| actual_seconds | int | Duración real **enfocada** (excluye pausas y descansos) |
 | status | String | Estado actual |
-| cycles | int | Ciclos completados |
+| cycles | int | Ciclos planeados |
+| completed_cycles | int | Ciclos completados |
 | interruptions | int | Interrupciones |
 | blocked_attempts | int | Intentos de abrir apps bloqueadas |
 | score | int | Puntaje de la sesión |
 
-### blocked_apps
-| Campo | Tipo | Descripción |
-|-------|------|-------------|
-| package_name | String | Package de Android |
-| app_name | String | Nombre visible |
-| enabled | bool | Si está activo |
+### Blocked apps (SharedPreferences)
 
-### session_events
-| Campo | Tipo | Descripción |
-|-------|------|-------------|
-| session_id | int | Referencia a sesión |
-| timestamp | DateTime | Cuándo ocurrió |
-| type | String | Tipo de evento |
-| metadata | String | Datos adicionales (JSON) |
+Las apps bloqueadas se guardan como JSON en SharedPreferences (clave
+`blockedApps`), cada entrada con `packageName`, `appName` y `enabled`.
+El snapshot de la sesión en vivo (`activeRunSnapshot`) también vive en
+SharedPreferences para poder reanudar fase/ciclo/pausa tras un kill del
+proceso.
 
 ## Foco del producto
 

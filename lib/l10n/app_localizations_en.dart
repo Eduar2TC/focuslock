@@ -33,43 +33,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get commonDelete => 'Delete';
 
   @override
-  String get commonEdit => 'Edit';
-
-  @override
-  String get commonError => 'Error';
-
-  @override
   String get commonDay => 'day';
 
   @override
   String get commonDays => 'days';
 
   @override
-  String get commonCycles => 'cycles';
-
-  @override
   String get homeTitle => 'Today\'s focus';
 
   @override
-  String get homeStartButton => 'Start Focus';
+  String get homeStartButton => 'Start focus';
 
   @override
-  String get homeResumeSession => 'Resume Session';
-
-  @override
-  String get homeActiveSession => 'Focus session in progress';
-
-  @override
-  String get homeStatsButton => 'Statistics';
-
-  @override
-  String get homeSettingsButton => 'Settings';
-
-  @override
-  String get homeStatFocusTimeLabel => 'Focus Time';
-
-  @override
-  String get homeStatStreakLabel => 'Streak';
+  String get homeResumeSession => 'Resume session';
 
   @override
   String get onboardingStep1Title => 'Welcome to FocusLock';
@@ -79,35 +55,21 @@ class AppLocalizationsEn extends AppLocalizations {
       'A tool for deep work, not another distraction.';
 
   @override
-  String get onboardingStep2Title => 'Define Your Intention';
-
-  @override
-  String get onboardingStep2Subtitle =>
-      'Tell us what you want to accomplish. This creates commitment.';
-
-  @override
-  String get onboardingStep3Title => 'Set Your Timer';
-
-  @override
-  String get onboardingStep3Subtitle =>
-      'Choose how long you want to focus. Start with 25 minutes.';
-
-  @override
-  String get onboardingStep4Title => 'Choose Your Distractions';
+  String get onboardingStep4Title => 'Choose your distractions';
 
   @override
   String get onboardingStep4Subtitle =>
       'Select the apps that pull you away from your work.';
 
   @override
-  String get onboardingStep5Title => 'Grant Permissions';
+  String get onboardingStep5Title => 'Grant permissions';
 
   @override
   String get onboardingStep5Subtitle =>
       'FocusLock needs these to protect your focus time.';
 
   @override
-  String get onboardingStep6Title => 'You\'re Ready';
+  String get onboardingStep6Title => 'You\'re ready';
 
   @override
   String get onboardingStep6Subtitle =>
@@ -117,37 +79,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onboardingButtonNext => 'Next';
 
   @override
-  String get onboardingButtonStart => 'Get Started';
+  String get onboardingButtonStart => 'Get started';
 
   @override
-  String get presessionAppbarTitle => 'New Session';
+  String get onboardingButtonSkip => 'Skip for now';
+
+  @override
+  String get onboardingPermissionsOptionalNote =>
+      'You can skip this now. Strict mode will ask for these permissions before it starts a session.';
 
   @override
   String get presessionTaskLabel => 'What are you working on?';
 
   @override
-  String get presessionTaskHint => 'e.g., Deep writing, Coding Sprint...';
+  String get presessionTaskHint => 'e.g., deep writing, coding sprint...';
 
   @override
   String get presessionDurationLabel => 'Duration';
 
   @override
-  String presessionDurationSummary(int duration) {
-    return '$duration min will be used unless you pick another option';
-  }
-
-  @override
-  String get presessionBlockedAppsLabel => 'Blocked Apps';
-
-  @override
   String get presessionNoBlockedApps =>
-      'No apps blocked. Tap Edit to select apps.';
+      'No apps blocked. Tap Manage to select apps.';
 
   @override
-  String get presessionErrorEmptyTask => 'Please enter a task';
-
-  @override
-  String get presessionStartButton => 'Start Focus';
+  String get presessionStartButton => 'Start focus';
 
   @override
   String focusCycleIndicator(int current, int total) {
@@ -161,51 +116,38 @@ class AppLocalizationsEn extends AppLocalizations {
   String get focusSkipBreak => 'Skip break';
 
   @override
-  String get focusResume => 'Resume Focus';
+  String get focusResume => 'Resume focus';
 
   @override
-  String get focusPause => 'Pause Session';
+  String get focusPause => 'Pause session';
 
   @override
-  String get focusCancelDialogTitle => 'Cancel Session?';
-
-  @override
-  String get focusCancelDialogContent =>
-      'Your progress will be saved but the session will be marked as cancelled.';
-
-  @override
-  String get focusCancelDialogKeepGoing => 'Keep Focus';
-
-  @override
-  String get focusCancelDialogConfirm => 'Cancel Session';
-
-  @override
-  String get focusExitDialogTitle => 'Leave Session?';
+  String get focusExitDialogTitle => 'Leave session?';
 
   @override
   String get focusExitDialogContent =>
-      'Your focus session keeps running in the background. You can resume it from the home screen or the notification.';
+      'Your focus session keeps running in the background. You can resume it from the home screen.';
 
   @override
-  String get focusExitDialogStay => 'Keep Focusing';
+  String get focusExitDialogStay => 'Keep focusing';
 
   @override
-  String get focusExitDialogExit => 'Exit to Home';
+  String get focusExitDialogExit => 'Exit to home';
 
   @override
-  String get completionTitleCompleted => 'Session Complete';
+  String get completionTitleCompleted => 'Session complete';
 
   @override
-  String get completionTitleCancelled => 'Session Ended';
+  String get completionTitleCancelled => 'Session ended';
 
   @override
   String get completionInfoTask => 'Task';
 
   @override
-  String get completionInfoScore => 'Focus Score';
+  String get completionInfoScore => 'Focus score';
 
   @override
-  String get completionInfoCurrentStreak => 'Current Streak';
+  String get completionInfoCurrentStreak => 'Current streak';
 
   @override
   String get completionEncourage => 'Nice work! Every focused minute counts.';
@@ -220,13 +162,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsSectionFocus => 'Focus';
 
   @override
-  String get settingsFocusDuration => 'Focus Duration';
+  String get settingsFocusDuration => 'Focus duration';
 
   @override
-  String get settingsShortBreak => 'Short Break';
+  String get settingsShortBreak => 'Short break';
 
   @override
-  String get settingsLongBreak => 'Long Break';
+  String get settingsLongBreak => 'Long break';
 
   @override
   String get settingsCycles => 'Cycles';
@@ -235,10 +177,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsSectionBlocking => 'Blocking';
 
   @override
-  String get settingsAllowBypassBlocking => 'Allow Bypass Blocking';
+  String get settingsAllowBypassBlocking => 'Allow bypass blocking';
 
   @override
-  String get settingsAllowCancelSession => 'Allow Cancel Session';
+  String get settingsAllowCancelSession => 'Allow cancel session';
 
   @override
   String get settingsSectionNotifications => 'Notifications';
@@ -253,21 +195,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsSectionData => 'Data';
 
   @override
-  String get settingsExportData => 'Export Data';
+  String get settingsExportData => 'Export data';
 
   @override
-  String get settingsDeleteHistory => 'Delete History';
+  String get settingsDeleteHistory => 'Delete history';
 
   @override
   String get settingsExportSuccess => 'Data exported successfully';
 
   @override
-  String settingsExportError(String error) {
-    return 'Export failed: $error';
-  }
+  String get settingsExportError => 'Could not export data.';
 
   @override
-  String get settingsDeleteDialogTitle => 'Delete All History';
+  String get settingsDeleteDialogTitle => 'Delete all history';
 
   @override
   String get settingsDeleteDialogContent =>
@@ -277,55 +217,32 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsDeleteSuccess => 'History deleted successfully';
 
   @override
-  String settingsDeleteError(String error) {
-    return 'Delete failed: $error';
-  }
+  String get settingsDeleteError => 'Could not delete history.';
 
   @override
   String get statsAppbarTitle => 'Statistics';
 
   @override
-  String get statsOverviewSection => 'Overview';
-
-  @override
   String get statsSessionsLabel => 'Sessions';
 
   @override
-  String statsSessionsValue(int count) {
-    return '$count completed';
-  }
+  String get statsTotalFocusTimeLabel => 'Focus time';
 
   @override
-  String get statsSessionsDone => 'done';
-
-  @override
-  String get statsTotalFocusTimeLabel => 'Focus Time';
-
-  @override
-  String get statsCurrentStreakLabel => 'Current Streak';
-
-  @override
-  String statsCurrentStreakValue(int count) {
-    return '$count days';
-  }
+  String get statsCurrentStreakLabel => 'Current streak';
 
   @override
   String get statsTodayLabel => 'Today';
 
   @override
-  String statsTodayWithCount(int count) {
-    return 'Today ($count sessions)';
-  }
-
-  @override
-  String get statsEmptyTodayTitle => 'No sessions today';
+  String get statsEmptyTodayTitle => 'No completed sessions yet';
 
   @override
   String get statsEmptyTodayDescription =>
       'Start a focus session to see your progress here.';
 
   @override
-  String get statsEmptyTodayCta => 'Start Focus';
+  String get statsEmptyTodayCta => 'Start focus';
 
   @override
   String get statsSubtitle => 'Focus metrics & digital wellbeing';
@@ -362,18 +279,12 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get statsSuccessRateLabel => 'Success Rate';
-
-  @override
-  String get statsSuccessRateSubtitle => 'Strict mode intact';
-
-  @override
   String statsPausesUsed(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count pause overrides used',
-      one: '$count pause override used',
+      other: '$count cancelled sessions',
+      one: '$count cancelled session',
     );
     return '$_temp0';
   }
@@ -401,7 +312,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get statsFocusChartTitle => 'Focus Time (Hours)';
+  String get statsFocusChartTitle => 'Focus time (hours)';
 
   @override
   String statsDailyTarget(String target) {
@@ -420,7 +331,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String statsWeeklyTotal(String value) {
-    return 'Weekly Total: $value';
+    return 'Weekly total: $value';
   }
 
   @override
@@ -436,31 +347,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'Distractions prevented by FocusLock during sessions';
 
   @override
-  String statsInterventionsTotal(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count Total',
-      one: '$count Total',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get statsAppBlocking => 'Blocking';
-
-  @override
-  String get statsBlockedAppsEmpty => 'No apps are being blocked yet.';
-
-  @override
-  String get statsQualityTitle => 'Focus Quality & Pattern';
+  String get statsQualityTitle => 'Focus quality & pattern';
 
   @override
   String get statsInsightChip => 'Insight';
 
   @override
   String statsPeakWindow(String start, String end) {
-    return 'Peak Focus Window: $start – $end';
+    return 'Peak focus window: $start – $end';
   }
 
   @override
@@ -469,7 +363,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get statsConsistencyTitle => 'Consistency Score';
+  String get statsConsistencyTitle => 'Consistency score';
 
   @override
   String statsConsistencyValue(int score) {
@@ -477,29 +371,32 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get appsAppbarTitle => 'Blocked Apps';
+  String get appsAppbarTitle => 'Blocked apps';
 
   @override
-  String get appsPermissionsRequired => 'Permissions Required';
+  String get appsPermissionsRequired => 'Permissions required';
 
   @override
-  String get appsGrantUsageAccess => 'Grant Usage Access';
+  String get appsGrantUsageAccess => 'Grant usage access';
 
   @override
-  String get appsGrantAccessibilityAccess => 'Grant Accessibility Access';
+  String get appsGrantAccessibilityAccess => 'Grant accessibility access';
 
   @override
-  String get permissionsPageTitle => 'Permissions Required';
+  String get permissionsPageTitle => 'Permissions required';
 
   @override
   String get permissionsPageSubtitle =>
       'A strict session blocks other apps. FocusLock needs these permissions to work.';
 
   @override
-  String get permissionsUsageStats => 'Usage Access';
+  String get permissionsCheckError => 'Could not check permissions.';
 
   @override
-  String get permissionsAccessibility => 'Accessibility Access';
+  String get permissionsUsageStats => 'Usage access';
+
+  @override
+  String get permissionsAccessibility => 'Accessibility access';
 
   @override
   String get permissionsGranted => 'Granted';
@@ -514,72 +411,55 @@ class AppLocalizationsEn extends AppLocalizations {
   String get permissionsContinue => 'Continue';
 
   @override
+  String get permissionsNotConnected => 'Not connected';
+
+  @override
+  String get permissionsReconnect => 'Reconnect';
+
+  @override
+  String get permissionsRetry => 'Retry';
+
+  @override
+  String get permissionsNotConnectedHint =>
+      'Accessibility is enabled but the service is not connected. Open accessibility settings, turn FocusLock off and on, then retry.';
+
+  @override
+  String get notificationsDisabledHint =>
+      'Notifications are turned off for FocusLock. You will not see the session status notification.';
+
+  @override
   String get presessionErrorRequiresApps =>
       'Add at least one app to block before starting.';
+
+  @override
+  String get sessionActionError => 'Could not complete the action. Try again.';
+
+  @override
+  String get presessionStandardNoBlockingTitle => 'Start without blocking?';
+
+  @override
+  String get presessionStandardNoBlockingBody =>
+      'FocusLock does not have the permissions it needs to block apps. The session will run, but apps will not be blocked.';
+
+  @override
+  String get presessionStandardNoBlockingContinue => 'Start anyway';
 
   @override
   String get appsEmptyTitle => 'No apps found';
 
   @override
-  String appsErrorLoad(String error) {
-    return 'Failed to load apps: $error';
-  }
+  String get appsErrorDescription => 'Could not load apps.';
 
   @override
-  String statsErrorLoad(String error) {
-    return 'Error loading statistics: $error';
-  }
+  String get statsErrorDescription => 'Could not load statistics.';
 
   @override
-  String get notificationSessionActiveTitle => 'Focus Session Active';
-
-  @override
-  String notificationSessionActiveBody(String task, int minutes) {
-    return '$task - $minutes minutes';
-  }
+  String get notificationSessionActiveTitle => 'Focus session active';
 
   @override
   String notificationSessionRecoveringBody(String task, int minutes) {
     return '$task - $minutes minutes remaining';
   }
-
-  @override
-  String get achievementFirstSessionTitle => 'First Step';
-
-  @override
-  String get achievementFirstSessionDescription =>
-      'Complete your first focus session';
-
-  @override
-  String get achievementStreak3Title => 'Consistent';
-
-  @override
-  String get achievementStreak3Description => 'Maintain a 3-day streak';
-
-  @override
-  String get achievementStreak7Title => 'Dedicated';
-
-  @override
-  String get achievementStreak7Description => 'Maintain a 7-day streak';
-
-  @override
-  String get achievementSessions10Title => 'Focused';
-
-  @override
-  String get achievementSessions10Description => 'Complete 10 focus sessions';
-
-  @override
-  String get achievementSessions50Title => 'Disciplined';
-
-  @override
-  String get achievementSessions50Description => 'Complete 50 focus sessions';
-
-  @override
-  String get achievementFocus10hTitle => 'Deep Worker';
-
-  @override
-  String get achievementFocus10hDescription =>
-      'Accumulate 10 hours of focus time';
 
   @override
   String get navHome => 'Home';
@@ -588,10 +468,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get commonClear => 'Clear';
 
   @override
-  String get homeCalmMind => 'Calm Mind';
+  String get commonRetry => 'Retry';
 
   @override
-  String get homeScheduleReady => 'Your scheduled deep session is ready.';
+  String get homeScheduleReady => 'Ready for your next focus session.';
+
+  @override
+  String get homeScheduleActive => 'You have a focus session in progress.';
 
   @override
   String homeSessionsCompleted(int count) {
@@ -622,14 +505,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String homeBestStreak(int count) {
-    return 'Best: $count days';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Best: $count days',
+      one: 'Best: 1 day',
+    );
+    return '$_temp0';
   }
 
   @override
-  String get homeStreakActive => 'Active';
-
-  @override
-  String get homeRecentActivity => 'Recent Activity';
+  String get homeRecentActivity => 'Recent activity';
 
   @override
   String get homeViewAll => 'View all';
@@ -645,20 +531,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeRecentCancelled => 'Cancelled';
 
   @override
-  String get presessionSetupChip => 'Session Setup';
-
-  @override
   String get presessionReadyTitle => 'Ready to focus?';
 
   @override
   String get presessionReadySubtitle =>
       'Set your intention and lock away distractions.';
-
-  @override
-  String get presessionRequired => 'Required';
-
-  @override
-  String get presessionTaskDefault => 'Build my Flutter application';
 
   @override
   String get presessionCustom => 'Custom';
@@ -667,7 +544,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get presessionCustomDuration => 'Custom duration';
 
   @override
-  String get presessionCustomSet => 'Set Duration';
+  String get presessionCustomSet => 'Set duration';
 
   @override
   String presessionCustomMin(int min) {
@@ -694,33 +571,35 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get presessionEnforcementMode => 'Enforcement Mode';
+  String get presessionEnforcementMode => 'Enforcement mode';
 
   @override
   String get modeStandard => 'Standard';
 
   @override
   String get modeStandardDescription =>
-      'Leave when you need to without penalty. Keeps track of intentional exits.';
+      'You can end the session early if you need to. Early exits are saved as cancelled.';
+
+  @override
+  String get modeStandardDescriptionNoCancel =>
+      'You cannot end the session early. Blocking can have an emergency exit if you enable it.';
 
   @override
   String get modeStrict => 'Strict';
 
   @override
   String get modeStrictDescription =>
-      'Leaving counts as an interruption. Emergency unlock requires a 60-second cooldown wait.';
+      'No cancel button and no bypass. The session runs until the end.';
+
+  @override
+  String get settingsModeAppliesNextSession =>
+      'Applies to the next sessions. A session already running keeps the mode it started with.';
+
+  @override
+  String get settingsStrictLocked => 'Disabled in strict mode';
 
   @override
   String get modeRecommended => 'Recommended';
-
-  @override
-  String presessionStartWithDuration(int min) {
-    return 'Start Focus ($min min)';
-  }
-
-  @override
-  String get presessionFaceDownTip =>
-      'Putting your phone face-down will automatically dim the display.';
 
   @override
   String get focusModeStrict => 'STRICT FOCUS';
@@ -738,9 +617,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get focusPausedLabel => 'PAUSED';
 
   @override
-  String get focusNoAppsBlocked => 'No apps blocked';
-
-  @override
   String focusLockedDownCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -752,31 +628,50 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get focusZenPill => 'Put your phone down and dive in.';
+  String get focusBlockingInactive => 'Blocking inactive';
+
+  @override
+  String focusBlockingInactiveReason(String reason) {
+    return 'Blocking inactive: $reason';
+  }
+
+  @override
+  String get focusBlockingReasonPermission =>
+      'accessibility permission missing';
+
+  @override
+  String get focusBlockingReasonService => 'service not connected';
+
+  @override
+  String get focusBlockingReasonError => 'native error';
+
+  @override
+  String get focusBlockingReasonUnknown => 'could not check the blocking state';
+
+  @override
+  String get focusBlockingNoApps => 'Blocking inactive: no apps selected';
+
+  @override
+  String get focusBlockingWithExit => 'Blocking with exit allowed';
+
+  @override
+  String get focusPauseDisabledStrict => 'Strict mode does not allow pausing';
 
   @override
   String get focusEndSessionEarly => 'End session early';
 
   @override
-  String get focusSheetTitle => 'Break Focus Session?';
+  String get focusSheetTitle => 'Break focus session?';
 
   @override
-  String get focusSheetBody => 'Your current streak will reset for today.';
+  String get focusSheetBody =>
+      'This session will be saved as cancelled and won\'t count toward your streak.';
 
   @override
-  String get focusUnlockPhone => 'Unlock Phone';
-
-  @override
-  String get focusSheetConfirm => 'End Session';
+  String get focusSheetConfirm => 'End session';
 
   @override
   String get blockedDefaultTask => 'Your focus session';
-
-  @override
-  String get blockedFallbackApp => 'This app';
-
-  @override
-  String get blockedInterventionGate => 'Intervention Gate';
 
   @override
   String get blockedStayFocused => 'Stay focused.';
@@ -789,16 +684,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get blockedYouChose => 'You chose to focus on';
 
   @override
-  String get blockedDeepWork => 'Deep Work';
-
-  @override
   String blockedTimeRemaining(String time) {
     return '$time remaining';
-  }
-
-  @override
-  String blockedSessionTarget(int minutes) {
-    return 'Session target: ${minutes}m';
   }
 
   @override
@@ -807,14 +694,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get blockedFocusShield => 'Scheduled inside your focus shield';
-
-  @override
-  String get blockedStrictActive => 'Strict Mode is active';
+  String get blockedStrictActive => 'Strict mode is active';
 
   @override
   String get blockedStrictWarning =>
-      'Leaving this session early will be permanently logged as an interruption on your weekly streak.';
+      'Strict mode is on: this session can\'t be ended early. Head back to your timer.';
 
   @override
   String get blockedReturnToFocus => 'Return to focus';
@@ -837,4 +721,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get blockedQuitSession => 'Quit session';
+
+  @override
+  String presessionSessionTotal(int cycles, int min) {
+    String _temp0 = intl.Intl.pluralLogic(
+      cycles,
+      locale: localeName,
+      other: '$cycles cycles of $min min',
+      one: '1 cycle of $min min',
+    );
+    return '$_temp0';
+  }
 }

@@ -1,4 +1,4 @@
-import '../entities/focus_session.dart';
+import 'package:focuslock/features/focus/domain/entities/focus_session.dart';
 
 class FocusSessionState {
   final FocusSession session;

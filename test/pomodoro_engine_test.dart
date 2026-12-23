@@ -204,4 +204,72 @@ void main() {
       expect(engine.currentState!.session.blockedAttemptCount, 2);
     });
   });
+
+  group('PomodoroEngine.restoreRun snapshot validation (REQ-LIFE-06)', () {
+    test('rejects a running snapshot without the phase timestamp', () {
+      final engine = newEngine();
+      final session = FocusSession(
+        id: '1',
+        task: 'Task',
+        startedAt: DateTime.now().subtract(const Duration(minutes: 5)),
+        plannedDuration: const Duration(minutes: 25),
+        cycles: 1,
+      );
+
+      final accepted = engine.restoreRun(
+        session,
+        const FocusRunSnapshot(isOnBreak: false, cycle: 1),
+      );
+
+      expect(accepted, isFalse);
+      expect(engine.currentState, isNull);
+    });
+
+    test('rejects a paused snapshot without pausedRemaining', () {
+      final engine = newEngine();
+      final session = FocusSession(
+        id: '1',
+        task: 'Task',
+        startedAt: DateTime.now().subtract(const Duration(minutes: 5)),
+        plannedDuration: const Duration(minutes: 25),
+        cycles: 1,
+      );
+
+      final accepted = engine.restoreRun(
+        session,
+        FocusRunSnapshot(
+          isOnBreak: false,
+          cycle: 1,
+          pausedAt: DateTime.now(),
+        ),
+      );
+
+      expect(accepted, isFalse);
+      expect(engine.currentState, isNull);
+    });
+
+    test('accepts a valid running snapshot', () {
+      final engine = newEngine();
+      final startedAt = DateTime.now().subtract(const Duration(minutes: 5));
+      final session = FocusSession(
+        id: '1',
+        task: 'Task',
+        startedAt: startedAt,
+        plannedDuration: const Duration(minutes: 25),
+        cycles: 1,
+      );
+
+      final accepted = engine.restoreRun(
+        session,
+        FocusRunSnapshot(
+          isOnBreak: false,
+          cycle: 1,
+          focusEndAt: startedAt.add(const Duration(minutes: 25)),
+        ),
+      );
+
+      expect(accepted, isTrue);
+      expect(engine.currentState!.session.isCompleted, isFalse);
+    });
+  });
 }

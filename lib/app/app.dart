@@ -3,9 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:focuslock/l10n/app_localizations.dart';
 import 'package:focuslock/l10n/l10n_access.dart';
-import 'router.dart';
-import 'dependencies.dart';
-import '../../shared/theme/app_theme.dart';
+import 'package:focuslock/app/router.dart';
+import 'package:focuslock/app/dependencies.dart';
+import 'package:focuslock/shared/theme/app_theme.dart';
 
 class FocusLockApp extends ConsumerWidget {
   const FocusLockApp({super.key});
@@ -15,17 +15,28 @@ class FocusLockApp extends ConsumerWidget {
     final router = ref.watch(routerProvider);
 
     // Global observer: whenever a session completes (from any screen) go to
-    // the completion page and refresh the cached dashboard/statistics data.
+    // the completion page. El refresco de datos (streak, dashboard,
+    // estadísticas) lo dispara el controller vía sessionsRevisionProvider
+    // una vez que la sesión ya está guardada en la BD.
     ref.listen(focusSessionControllerProvider, (previous, next) {
-      if (next != null && next.session.isCompleted) {
+      if (next != null &&
+          next.session.isCompleted &&
+          previous?.session.isCompleted != true) {
         router.go('/completion');
-        ref.invalidate(homeDashboardProvider);
-        ref.invalidate(currentStreakProvider);
-        ref.invalidate(completedSessionsCountProvider);
-        ref.invalidate(totalFocusTimeProvider);
       }
     });
 
+    // Intercepción desde cualquier ruta (incluido /home): el servicio nativo
+    // avisa por el canal y la UI abre la página de intervención
+    // (REQ-BLK-34).
+    ref.listen<AsyncValue<int>>(blockedInterceptionProvider, (previous, next) {
+      next.whenData((_) {
+        final state = ref.read(focusSessionControllerProvider);
+        if (state != null && state.session.isActive) {
+          router.go('/blocked-app');
+        }
+      });
+    });
     return MaterialApp.router(
       title: 'FocusLock',
       debugShowCheckedModeBanner: false,

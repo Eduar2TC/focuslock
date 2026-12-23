@@ -22,6 +22,10 @@ class FocusSession {
   final int blockedAttemptCount;
   final int score;
 
+  /// Enforcement mode the session was started with. A running session keeps
+  /// its own mode even if the global setting changes (ADR-003).
+  final String enforcementLevel;
+
   const FocusSession({
     required this.id,
     required this.task,
@@ -35,7 +39,10 @@ class FocusSession {
     this.interruptionCount = 0,
     this.blockedAttemptCount = 0,
     this.score = 0,
+    this.enforcementLevel = 'normal',
   });
+
+  bool get isStrict => enforcementLevel == 'strict';
 
   FocusSession copyWith({
     String? id,
@@ -50,6 +57,7 @@ class FocusSession {
     int? interruptionCount,
     int? blockedAttemptCount,
     int? score,
+    String? enforcementLevel,
   }) {
     return FocusSession(
       id: id ?? this.id,
@@ -64,6 +72,7 @@ class FocusSession {
       interruptionCount: interruptionCount ?? this.interruptionCount,
       blockedAttemptCount: blockedAttemptCount ?? this.blockedAttemptCount,
       score: score ?? this.score,
+      enforcementLevel: enforcementLevel ?? this.enforcementLevel,
     );
   }
 

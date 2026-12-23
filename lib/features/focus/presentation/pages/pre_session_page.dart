@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:focuslock/l10n/app_localizations.dart';
-import 'package:focuslock/shared/theme/app_theme.dart';
+
 import 'package:focuslock/app/dependencies.dart';
+import 'package:focuslock/l10n/app_localizations.dart';
+import 'package:focuslock/shared/motion/motion.dart';
+import 'package:focuslock/shared/theme/app_theme.dart';
 import 'package:focuslock/features/apps/data/repositories/app_repository.dart';
 
 class PreSessionPage extends ConsumerStatefulWidget {
@@ -20,26 +22,12 @@ class _PreSessionPageState extends ConsumerState<PreSessionPage> {
   late int _selectedDuration;
   late String _selectedMode;
 
-  int get _selectedModeDuration => _selectedDuration;
-
-  bool _prefilled = false;
-
   @override
   void initState() {
     super.initState();
     final settings = ref.read(settingsRepositoryProvider);
     _selectedDuration = settings.focusDuration;
     _selectedMode = settings.enforcementLevel == 'strict' ? 'strict' : 'normal';
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (!_prefilled) {
-      _prefilled = true;
-      _taskController.text =
-          AppLocalizations.of(context)!.presessionTaskDefault;
-    }
   }
 
   @override
@@ -51,14 +39,22 @@ class _PreSessionPageState extends ConsumerState<PreSessionPage> {
   List<int> get _durationOptions {
     final options = <int>[15, 25, 45, 60];
     if (!options.contains(_selectedDuration)) {
-      options.insert(0, _selectedDuration);
+      options.add(_selectedDuration);
     }
+    options.sort();
     return options;
   }
 
   List<BlockedApp> get _enabledBlockedApps {
     final repository = ref.read(appRepositoryProvider);
     return repository.getBlockedApps().where((app) => app.enabled).toList();
+  }
+
+  /// Vuelve a construir la página al regresar de Gestionar para que el
+  /// contador y los chips reflejen los cambios guardados.
+  Future<void> _openBlockedApps() async {
+    await context.push('/apps');
+    if (mounted) setState(() {});
   }
 
   @override
@@ -68,11 +64,12 @@ class _PreSessionPageState extends ConsumerState<PreSessionPage> {
     return Scaffold(
       backgroundColor: AppTheme.backgroundColor,
       body: SafeArea(
+        bottom: false,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 40),
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
           children: [
-            _buildSetupHeader(l10n),
-            const SizedBox(height: 20),
+            _buildHeader(l10n),
+            const SizedBox(height: 24),
             _buildTaskInput(l10n),
             const SizedBox(height: 24),
             _buildDurationSelector(l10n),
@@ -80,103 +77,37 @@ class _PreSessionPageState extends ConsumerState<PreSessionPage> {
             _buildBlockedAppsSection(l10n),
             const SizedBox(height: 24),
             _buildEnforcementMode(l10n),
-            const SizedBox(height: 28),
-            _buildStartButton(l10n),
-            const SizedBox(height: 16),
-            _buildFaceDownTip(l10n),
           ],
+        ),
+      ),
+      // Scaffold keeps bottomNavigationBar behind the keyboard (only the body
+      // is resized), so lift the start bar by the IME inset.
+      bottomNavigationBar: Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+            child: _buildStartBar(l10n),
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildSetupHeader(AppLocalizations l10n) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: AppTheme.cardColor,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Stack(
-        children: [
-          Positioned(
-            right: -40,
-            top: -40,
-            child: Container(
-              width: 144,
-              height: 144,
-              decoration: BoxDecoration(
-                color: AppTheme.primaryColor.withValues(alpha: 0.1),
-                shape: BoxShape.circle,
-              ),
-            ),
-          ),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: AppTheme.primaryColor.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(9999),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(Icons.verified_user,
-                              size: 14, color: AppTheme.primaryColor),
-                          const SizedBox(width: 6),
-                          Text(
-                            l10n.presessionSetupChip,
-                            style: const TextStyle(
-                              fontFamily: AppTheme.fontFamily,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 1,
-                              color: AppTheme.primaryColor,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      l10n.presessionReadyTitle,
-                      style: Theme.of(context).textTheme.headlineMedium,
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      l10n.presessionReadySubtitle,
-                      style: Theme.of(context)
-                          .textTheme
-                          .bodySmall
-                          ?.copyWith(fontSize: 14),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 12),
-              const SizedBox(
-                width: 48,
-                height: 48,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: AppTheme.surfaceContainerHighest,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(Icons.lock_clock,
-                      size: 26, color: AppTheme.primaryColor),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
+  Widget _buildHeader(AppLocalizations l10n) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          l10n.presessionReadyTitle,
+          style: Theme.of(context).textTheme.headlineMedium,
+        ),
+        const SizedBox(height: 4),
+        Text(
+          l10n.presessionReadySubtitle,
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 14),
+        ),
+      ],
     );
   }
 
@@ -184,28 +115,9 @@ class _PreSessionPageState extends ConsumerState<PreSessionPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                l10n.presessionTaskLabel,
-                style: Theme.of(context)
-                    .textTheme
-                    .titleMedium
-                    ?.copyWith(fontSize: 15),
-              ),
-            ),
-            Text(
-              l10n.presessionRequired,
-              style: const TextStyle(
-                fontFamily: AppTheme.fontFamily,
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 1,
-                color: AppTheme.primaryColor,
-              ),
-            ),
-          ],
+        Text(
+          l10n.presessionTaskLabel,
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(fontSize: 15),
         ),
         const SizedBox(height: 10),
         Container(
@@ -216,31 +128,35 @@ class _PreSessionPageState extends ConsumerState<PreSessionPage> {
           child: Row(
             children: [
               const SizedBox(width: 14),
-              const Icon(Icons.edit_note,
-                  size: 22, color: AppTheme.primaryColor),
+              const Icon(Icons.edit_note, size: 22, color: AppTheme.primaryColor),
               const SizedBox(width: 12),
               Expanded(
                 child: TextField(
                   controller: _taskController,
-                  style:
-                      const TextStyle(fontSize: 16, color: AppTheme.onSurface),
+                  style: const TextStyle(fontSize: 16, color: AppTheme.onSurface),
                   decoration: InputDecoration(
                     border: InputBorder.none,
                     enabledBorder: InputBorder.none,
                     focusedBorder: InputBorder.none,
                     hintText: l10n.presessionTaskHint,
-                    hintStyle:
-                        const TextStyle(color: AppTheme.onSurfaceVariant),
+                    hintStyle: const TextStyle(color: AppTheme.onSurfaceVariant),
                     contentPadding: const EdgeInsets.symmetric(vertical: 15),
                   ),
                   textCapitalization: TextCapitalization.sentences,
+                  textInputAction: TextInputAction.done,
                 ),
               ),
-              IconButton(
-                onPressed: _taskController.clear,
-                icon: const Icon(Icons.close,
-                    size: 18, color: AppTheme.onSurfaceVariant),
-                tooltip: l10n.commonClear,
+              ValueListenableBuilder<TextEditingValue>(
+                valueListenable: _taskController,
+                builder: (context, value, _) {
+                  if (value.text.isEmpty) return const SizedBox(width: 14);
+                  return IconButton(
+                    onPressed: _taskController.clear,
+                    icon: const Icon(Icons.close,
+                        size: 18, color: AppTheme.onSurfaceVariant),
+                    tooltip: l10n.commonClear,
+                  );
+                },
               ),
             ],
           ),
@@ -253,27 +169,32 @@ class _PreSessionPageState extends ConsumerState<PreSessionPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 8,
+          runSpacing: 4,
           children: [
-            Expanded(
-              child: Text(
-                l10n.presessionDurationLabel,
-                style: Theme.of(context)
-                    .textTheme
-                    .titleMedium
-                    ?.copyWith(fontSize: 15),
-              ),
+            Text(
+              l10n.presessionDurationLabel,
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(fontSize: 15),
             ),
             TextButton(
               onPressed: () => _showCustomDurationSheet(l10n),
               style: TextButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                minimumSize: const Size(0, 32),
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                minimumSize: const Size(0, 40),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(l10n.presessionCustom),
+                  Flexible(
+                    child: Text(
+                      l10n.presessionCustom,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
                   const SizedBox(width: 2),
                   const Icon(Icons.tune, size: 14),
                 ],
@@ -281,51 +202,59 @@ class _PreSessionPageState extends ConsumerState<PreSessionPage> {
             ),
           ],
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
         Row(
           children: _durationOptions.map((minutes) {
             final isSelected = _selectedDuration == minutes;
+            void select() =>
+                setState(() => _selectedDuration = minutes);
             return Expanded(
-              child: GestureDetector(
-                onTap: () => setState(() => _selectedDuration = minutes),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  curve: Curves.easeOut,
-                  margin: const EdgeInsets.symmetric(horizontal: 2.5),
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  decoration: BoxDecoration(
-                    color: isSelected
-                        ? AppTheme.primaryContainer
-                        : AppTheme.surfaceContainerHigh,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Column(
-                    children: [
-                      Text(
-                        '$minutes',
-                        style: TextStyle(
-                          fontFamily: AppTheme.fontFamily,
-                          fontSize: 20,
-                          fontWeight:
-                              isSelected ? FontWeight.w700 : FontWeight.w600,
-                          color: isSelected
-                              ? AppTheme.onPrimaryContainer
-                              : AppTheme.onSurfaceVariant,
+              child: Semantics(
+                button: true,
+                selected: isSelected,
+                label: '$minutes ${l10n.presessionMin}',
+                excludeSemantics: true,
+                onTap: select,
+                child: PressableScale(
+                  onTap: select,
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    curve: Curves.easeOut,
+                    margin: const EdgeInsets.symmetric(horizontal: 2.5),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    decoration: BoxDecoration(
+                      color: isSelected
+                          ? AppTheme.primaryContainer
+                          : AppTheme.surfaceContainerHigh,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Column(
+                      children: [
+                        Text(
+                          '$minutes',
+                          style: TextStyle(
+                            fontFamily: AppTheme.fontFamily,
+                            fontSize: 20,
+                            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
+                            color: isSelected
+                                ? AppTheme.onPrimaryContainer
+                                : AppTheme.onSurfaceVariant,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        l10n.presessionMin,
-                        style: TextStyle(
-                          fontFamily: AppTheme.fontFamily,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: isSelected
-                              ? AppTheme.onPrimaryContainer
-                              : AppTheme.onSurfaceVariant,
+                        const SizedBox(height: 2),
+                        Text(
+                          l10n.presessionMin,
+                          style: TextStyle(
+                            fontFamily: AppTheme.fontFamily,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: isSelected
+                                ? AppTheme.onPrimaryContainer
+                                : AppTheme.onSurfaceVariant,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -344,7 +273,8 @@ class _PreSessionPageState extends ConsumerState<PreSessionPage> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (sheetContext) => const _CustomDurationSheet(),
+      builder: (sheetContext) =>
+          _CustomDurationSheet(initialMinutes: _selectedDuration),
     );
     if (minutes != null && mounted) {
       setState(() => _selectedDuration = minutes);
@@ -362,19 +292,17 @@ class _PreSessionPageState extends ConsumerState<PreSessionPage> {
         Row(
           children: [
             Expanded(
-              child: Row(
+              child: Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
+                runSpacing: 4,
                 children: [
                   Text(
                     l10n.presessionAppsToBlock,
-                    style: Theme.of(context)
-                        .textTheme
-                        .titleMedium
-                        ?.copyWith(fontSize: 15),
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(fontSize: 15),
                   ),
-                  const SizedBox(width: 8),
                   Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     decoration: BoxDecoration(
                       color: AppTheme.surfaceContainerHighest,
                       borderRadius: BorderRadius.circular(9999),
@@ -393,10 +321,10 @@ class _PreSessionPageState extends ConsumerState<PreSessionPage> {
               ),
             ),
             TextButton.icon(
-              onPressed: () => context.push('/apps'),
+              onPressed: _openBlockedApps,
               style: TextButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                minimumSize: const Size(0, 32),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                minimumSize: const Size(0, 40),
               ),
               icon: const Icon(Icons.edit, size: 15),
               label: Text(l10n.presessionManage),
@@ -413,8 +341,7 @@ class _PreSessionPageState extends ConsumerState<PreSessionPage> {
             ),
             child: Text(
               l10n.presessionNoBlockedApps,
-              style:
-                  Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 13),
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 13),
             ),
           )
         else
@@ -424,21 +351,34 @@ class _PreSessionPageState extends ConsumerState<PreSessionPage> {
             children: [
               ...visible.map((app) => _AppBlockChip(app: app)),
               if (extra > 0)
-                GestureDetector(
-                  onTap: () => context.push('/apps'),
-                  child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: AppTheme.cardColor,
-                      borderRadius: BorderRadius.circular(9999),
-                    ),
-                    child: Text(
-                      l10n.presessionMoreCount(extra),
-                      style: const TextStyle(
-                        fontFamily: AppTheme.fontFamily,
-                        fontSize: 12,
-                        color: AppTheme.onSurfaceVariant,
+                Semantics(
+                  button: true,
+                  label: l10n.presessionMoreCount(extra),
+                  excludeSemantics: true,
+                  onTap: _openBlockedApps,
+                  child: PressableScale(
+                    onTap: _openBlockedApps,
+                    child: SizedBox(
+                      height: 48,
+                      child: Center(
+                        widthFactor: 1,
+                        heightFactor: 1,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: AppTheme.cardColor,
+                            borderRadius: BorderRadius.circular(9999),
+                          ),
+                          child: Text(
+                            l10n.presessionMoreCount(extra),
+                            style: const TextStyle(
+                              fontFamily: AppTheme.fontFamily,
+                              fontSize: 12,
+                              color: AppTheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -450,6 +390,10 @@ class _PreSessionPageState extends ConsumerState<PreSessionPage> {
   }
 
   Widget _buildEnforcementMode(AppLocalizations l10n) {
+    final settings = ref.read(settingsRepositoryProvider);
+    final standardDescription = settings.allowCancelSession
+        ? l10n.modeStandardDescription
+        : l10n.modeStandardDescriptionNoCancel;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -457,15 +401,14 @@ class _PreSessionPageState extends ConsumerState<PreSessionPage> {
           padding: const EdgeInsets.symmetric(horizontal: 4),
           child: Text(
             l10n.presessionEnforcementMode,
-            style:
-                Theme.of(context).textTheme.titleMedium?.copyWith(fontSize: 15),
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(fontSize: 15),
           ),
         ),
         const SizedBox(height: 12),
         _ModeCard(
           title: l10n.modeStandard,
           icon: Icons.lock_open_rounded,
-          description: l10n.modeStandardDescription,
+          description: standardDescription,
           selected: _selectedMode == 'normal',
           recommended: false,
           onTap: () => _selectMode('normal'),
@@ -479,6 +422,15 @@ class _PreSessionPageState extends ConsumerState<PreSessionPage> {
           recommended: true,
           onTap: () => _selectMode('strict'),
         ),
+        const SizedBox(height: 8),
+        // El modo es global (ADR-003): cambiarlo aquí lo cambia para las
+        // próximas sesiones, no solo para esta.
+        Text(
+          l10n.settingsModeAppliesNextSession,
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: AppTheme.onSurfaceVariant,
+              ),
+        ),
       ],
     );
   }
@@ -486,48 +438,63 @@ class _PreSessionPageState extends ConsumerState<PreSessionPage> {
   void _selectMode(String mode) {
     if (_selectedMode == mode) return;
     setState(() => _selectedMode = mode);
-    // Only persist the mode; cancel/bypass behavior is derived from it at
-    // runtime so the Settings screen switches are not silently clobbered.
     ref.read(settingsRepositoryProvider).setEnforcementLevel(mode);
+    ref.read(enforcementLevelProvider.notifier).state = mode;
   }
 
-  Widget _buildStartButton(AppLocalizations l10n) {
-    return SizedBox(
-      width: double.infinity,
-      height: 56,
-      child: FilledButton.icon(
-        onPressed: _startSession,
-        icon: const Icon(Icons.bolt, size: 22, color: AppTheme.onPrimaryColor),
-        label: Text(l10n.presessionStartWithDuration(_selectedModeDuration)),
-        style: FilledButton.styleFrom(
-          backgroundColor: AppTheme.primaryColor,
-          foregroundColor: AppTheme.onPrimaryColor,
-          shape: const StadiumBorder(),
-          shadowColor: AppTheme.primaryColor.withValues(alpha: 0.25),
-        ).copyWith(
-          elevation: const WidgetStatePropertyAll(6),
+  /// Total real de la sesión (ciclos × minutos) y botón de inicio, fijos
+  /// abajo. El botón se habilita solo cuando hay una tarea escrita.
+  Widget _buildStartBar(AppLocalizations l10n) {
+    final cycles = ref.read(settingsRepositoryProvider).cycles;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          l10n.presessionSessionTotal(cycles, _selectedDuration),
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 13),
         ),
-      ),
+        const SizedBox(height: 8),
+        ValueListenableBuilder<TextEditingValue>(
+          valueListenable: _taskController,
+          builder: (context, value, _) {
+            final canStart = value.text.trim().isNotEmpty;
+            return SizedBox(
+              width: double.infinity,
+              height: 56,
+              child: PressableScale(
+                enabled: canStart,
+                onTap: canStart ? _startSession : null,
+                child: FilledButton.icon(
+                  onPressed: canStart ? _startSession : null,
+                  icon: const Icon(Icons.bolt, size: 22),
+                  label: Text(l10n.presessionStartButton),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppTheme.primaryColor,
+                    foregroundColor: AppTheme.onPrimaryColor,
+                    shape: const StadiumBorder(),
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ],
     );
   }
 
   void _startSession() async {
     final task = _taskController.text.trim();
-    if (task.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-            content:
-                Text(AppLocalizations.of(context)!.presessionErrorEmptyTask)),
-      );
+    if (task.isEmpty) return;
+    if (ref.read(focusSessionControllerProvider)?.session.isActive ?? false) {
+      context.go('/focus');
       return;
     }
-
     if (_selectedMode == 'strict') {
       if (_enabledBlockedApps.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content:
-                Text(AppLocalizations.of(context)!.presessionErrorRequiresApps),
+            content: Text(AppLocalizations.of(context)!.presessionErrorRequiresApps),
           ),
         );
         return;
@@ -537,55 +504,71 @@ class _PreSessionPageState extends ConsumerState<PreSessionPage> {
         context.push('/permissions');
         return;
       }
+    } else {
+      // En estándar se puede iniciar sin permisos, pero el usuario debe
+      // saberlo antes de arrancar, no descubrirlo con el temporizador
+      // corriendo (REQ-PERM-03).
+      if (!await _hasBlockingPermissions()) {
+        if (!mounted) return;
+        final proceed = await _confirmStandardWithoutBlocking();
+        if (proceed != true || !mounted) return;
+      }
     }
 
     try {
       final controller = ref.read(focusSessionControllerProvider.notifier);
       controller.prepareSession(task, durationMinutes: _selectedDuration);
+      // Un intento de la sesión anterior no puede aparecer en la nueva
+      // (REQ-BLK-35).
+      ref.read(blockedAppAttemptProvider.notifier).state = null;
       if (!mounted) return;
       context.push('/focus');
-    } catch (e) {
+    } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('$e')),
+        SnackBar(
+          content: Text(AppLocalizations.of(context)!.sessionActionError),
+        ),
       );
     }
   }
 
-  /// A strict session must actually block apps; if the native permission is
-  /// missing the user is redirected to the accessibility/usage grant screen
-  /// instead of silently skipping the blocked-app gate.
+  /// A strict session must actually block apps. The durable requirement is
+  /// that the accessibility permission is granted in system settings and the
+  /// usage-access permission is granted. The service binds asynchronously and
+  /// re-arms from the persisted state, so waiting for it to be connected is
+  /// not required and only adds friction.
   Future<bool> _hasBlockingPermissions() async {
     try {
       final result =
           await ref.read(nativeFocusServiceProvider).hasRequiredPermissions();
-      return (result['accessibility'] ?? false) &&
-          (result['usageStats'] ?? false);
+      final accessibilityEnabled = result['accessibility'] ?? false;
+      final usage = result['usageStats'] ?? false;
+      return accessibilityEnabled && usage;
     } catch (_) {
-      // Non-Android environment (tests/desktop): do not block the flow.
-      return true;
+      // Fail closed: if the bridge cannot confirm permissions we must not
+      // start a strict session that claims to block (ADR-005).
+      return false;
     }
   }
 
-  Widget _buildFaceDownTip(AppLocalizations l10n) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const Icon(Icons.screen_rotation_alt,
-              size: 16, color: AppTheme.primaryColor),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              l10n.presessionFaceDownTip,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontFamily: AppTheme.fontFamily,
-                fontSize: 12,
-                color: AppTheme.onSurfaceVariant,
-              ),
-            ),
+  /// En estándar se puede iniciar sin bloqueo, pero el usuario debe
+  /// confirmarlo antes de arrancar (REQ-PERM-03).
+  Future<bool?> _confirmStandardWithoutBlocking() {
+    final l10n = AppLocalizations.of(context)!;
+    return showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.presessionStandardNoBlockingTitle),
+        content: Text(l10n.presessionStandardNoBlockingBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(l10n.commonCancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(l10n.presessionStandardNoBlockingContinue),
           ),
         ],
       ),
@@ -613,23 +596,33 @@ class _ModeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return GestureDetector(
+    final semanticsLabel = recommended
+        ? '$title. $description. ${l10n.modeRecommended}'
+        : '$title. $description';
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: semanticsLabel,
+      excludeSemantics: true,
       onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        curve: Curves.easeOut,
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: selected
-              ? AppTheme.surfaceContainerHighest
-              : AppTheme.surfaceContainerHigh,
-          borderRadius: BorderRadius.circular(12),
-          border: selected
-              ? Border.all(
-                  color: AppTheme.primaryColor.withValues(alpha: 0.4), width: 1)
-              : null,
-        ),
-        child: Row(
+      child: PressableScale(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOut,
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: selected
+                ? AppTheme.surfaceContainerHighest
+                : AppTheme.surfaceContainerHigh,
+            borderRadius: BorderRadius.circular(12),
+            border: selected
+                ? Border.all(
+                    color: AppTheme.primaryColor.withValues(alpha: 0.4),
+                    width: 1)
+                : null,
+          ),
+          child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
@@ -645,8 +638,7 @@ class _ModeCard extends StatelessWidget {
                   shape: BoxShape.circle,
                 ),
                 child: selected
-                    ? const Icon(Icons.circle,
-                        size: 8, color: AppTheme.onPrimaryColor)
+                    ? const Icon(Icons.circle, size: 8, color: AppTheme.onPrimaryColor)
                     : null,
               ),
             ),
@@ -665,8 +657,7 @@ class _ModeCard extends StatelessWidget {
                       ),
                       if (recommended)
                         Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 8, vertical: 2),
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                           decoration: BoxDecoration(
                             color: AppTheme.primaryColor.withValues(alpha: 0.2),
                             borderRadius: BorderRadius.circular(9999),
@@ -675,7 +666,7 @@ class _ModeCard extends StatelessWidget {
                             l10n.modeRecommended,
                             style: const TextStyle(
                               fontFamily: AppTheme.fontFamily,
-                              fontSize: 10,
+                              fontSize: 11,
                               fontWeight: FontWeight.w700,
                               letterSpacing: 0.8,
                               color: AppTheme.primaryColor,
@@ -687,17 +678,18 @@ class _ModeCard extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 6),
-                  Text(
-                    description,
-                    style: Theme.of(context)
-                        .textTheme
-                        .bodySmall
-                        ?.copyWith(fontSize: 13),
-                  ),
-                ],
+                    Text(
+                      description,
+                      style: Theme.of(context)
+                          .textTheme
+                          .bodySmall
+                          ?.copyWith(fontSize: 13),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -736,7 +728,7 @@ class _AppBlockChip extends StatelessWidget {
               monogram,
               style: const TextStyle(
                 fontFamily: AppTheme.fontFamily,
-                fontSize: 10,
+                fontSize: 11,
                 fontWeight: FontWeight.w700,
                 color: AppTheme.onSurface,
               ),
@@ -745,8 +737,7 @@ class _AppBlockChip extends StatelessWidget {
           const SizedBox(width: 8),
           Text(
             app.appName,
-            style:
-                Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 12),
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 12),
           ),
         ],
       ),
@@ -754,15 +745,17 @@ class _AppBlockChip extends StatelessWidget {
   }
 }
 
-class _CustomDurationSheet extends ConsumerStatefulWidget {
-  const _CustomDurationSheet();
+class _CustomDurationSheet extends StatefulWidget {
+  const _CustomDurationSheet({required this.initialMinutes});
+
+  /// Duración actualmente elegida en la pantalla de pre-sesión.
+  final int initialMinutes;
 
   @override
-  ConsumerState<_CustomDurationSheet> createState() =>
-      _CustomDurationSheetState();
+  State<_CustomDurationSheet> createState() => _CustomDurationSheetState();
 }
 
-class _CustomDurationSheetState extends ConsumerState<_CustomDurationSheet> {
+class _CustomDurationSheetState extends State<_CustomDurationSheet> {
   static const int _min = 5;
   static const int _max = 120;
   static const int _step = 5;
@@ -772,9 +765,8 @@ class _CustomDurationSheetState extends ConsumerState<_CustomDurationSheet> {
   @override
   void initState() {
     super.initState();
-    final saved = ref.read(settingsRepositoryProvider).focusDuration;
-    final clamped = saved.clamp(_min, _max);
-    _minutes = _min + ((clamped - _min) ~/ _step) * _step;
+    final clamped = widget.initialMinutes.clamp(_min, _max);
+    _minutes = _min + ((clamped - _min) / _step).round() * _step;
   }
 
   @override

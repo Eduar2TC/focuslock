@@ -216,6 +216,13 @@ class AppTheme {
         ),
         iconTheme: IconThemeData(color: onSurface),
       ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          // Texto deshabilitado con contraste AA (>=4.5:1) sobre el botón.
+          disabledForegroundColor: outlineColor,
+          disabledBackgroundColor: surfaceContainerHigh,
+        ),
+      ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: primaryContainer,
@@ -234,6 +241,8 @@ class AppTheme {
         style: OutlinedButton.styleFrom(
           foregroundColor: onSurface,
           backgroundColor: cardColor,
+          disabledForegroundColor: outlineColor,
+          disabledBackgroundColor: surfaceContainerLow,
           minimumSize: const Size(double.infinity, 48),
           side: const BorderSide(color: outlineVariant, width: 1),
           shape: const StadiumBorder(),
@@ -247,6 +256,7 @@ class AppTheme {
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: primaryColor,
+          disabledForegroundColor: outlineColor,
           textStyle: const TextStyle(
             fontFamily: fontFamily,
             fontSize: 14,

@@ -35,7 +35,7 @@ class CompletionPage extends ConsumerWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              _buildStatusBadge(context, session.isCompleted),
+              _buildStatusBadge(session.isCompleted),
               const SizedBox(height: 32),
               Text(
                 session.isCompleted
@@ -66,14 +66,13 @@ class CompletionPage extends ConsumerWidget {
                 value: session.task,
                 icon: Icons.task_outlined,
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 16),
               _buildScoreCard(context, l10n, score),
-              const SizedBox(height: 24),
+              const SizedBox(height: 16),
               currentStreakAsync.when(
                 data: (streak) => InfoCard(
                   label: l10n.completionInfoCurrentStreak,
-                  value:
-                      '$streak ${streak == 1 ? l10n.commonDay : l10n.commonDays}',
+                  value: '$streak ${streak == 1 ? l10n.commonDay : l10n.commonDays}',
                   icon: Icons.local_fire_department_outlined,
                   iconColor: AppTheme.warningColor,
                 ),
@@ -95,9 +94,7 @@ class CompletionPage extends ConsumerWidget {
                 width: double.infinity,
                 height: 56,
                 child: ElevatedButton(
-                  onPressed: () {
-                    context.go('/home');
-                  },
+                  onPressed: () => context.go('/home'),
                   child: Text(l10n.completionDoneButton),
                 ),
               ),
@@ -109,7 +106,7 @@ class CompletionPage extends ConsumerWidget {
     );
   }
 
-  Widget _buildStatusBadge(BuildContext context, bool isCompleted) {
+  Widget _buildStatusBadge(bool isCompleted) {
     final color = isCompleted ? AppTheme.successColor : AppTheme.errorColor;
     final icon = isCompleted ? Icons.check_circle_outline : Icons.cancel;
 
@@ -125,8 +122,7 @@ class CompletionPage extends ConsumerWidget {
     );
   }
 
-  Widget _buildScoreCard(
-      BuildContext context, AppLocalizations l10n, int score) {
+  Widget _buildScoreCard(BuildContext context, AppLocalizations l10n, int score) {
     final isPositive = score >= 0;
     final valueColor = isPositive ? AppTheme.successColor : AppTheme.errorColor;
 

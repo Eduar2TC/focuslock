@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:focuslock/core/constants/app_constants.dart';
 import 'package:focuslock/features/focus/domain/entities/focus_session.dart';
 import 'package:focuslock/features/focus/domain/entities/focus_session_state.dart';
 import 'package:focuslock/features/focus/domain/entities/state_machine.dart';
@@ -16,6 +17,7 @@ class FocusRunSnapshot {
     this.pausedRemaining,
     this.pausedAt,
     this.totalPausedDuration = Duration.zero,
+    this.totalBreakDuration = Duration.zero,
   });
 
   static const key = 'activeRunSnapshot';
@@ -29,6 +31,10 @@ class FocusRunSnapshot {
   final DateTime? pausedAt;
   final Duration totalPausedDuration;
 
+  /// Break time already spent in finished breaks, so focused-time accounting
+  /// survives a process kill.
+  final Duration totalBreakDuration;
+
   bool get isPaused => pausedAt != null || pausedRemaining != null;
 
   Map<String, dynamic> toJson() => {
@@ -40,6 +46,7 @@ class FocusRunSnapshot {
         'pausedRemainingSeconds': pausedRemaining?.inSeconds,
         'pausedAt': pausedAt?.toIso8601String(),
         'totalPausedSeconds': totalPausedDuration.inSeconds,
+        'totalBreakSeconds': totalBreakDuration.inSeconds,
       };
 
   factory FocusRunSnapshot.fromJson(Map<String, dynamic> json) {
@@ -61,6 +68,8 @@ class FocusRunSnapshot {
           : null,
       totalPausedDuration:
           Duration(seconds: json['totalPausedSeconds'] as int? ?? 0),
+      totalBreakDuration:
+          Duration(seconds: json['totalBreakSeconds'] as int? ?? 0),
     );
   }
 }
@@ -94,13 +103,41 @@ class PomodoroEngine {
   Duration _totalPausedDuration = Duration.zero;
   DateTime? _pauseStartTime;
 
+  /// Break time already spent in *finished* breaks. The break currently in
+  /// progress is accounted live via [_currentBreakAccrued] so pause/resume
+  /// and process-kill restores need no extra bookkeeping.
+  Duration _completedBreakDuration = Duration.zero;
+
   Duration get totalPausedDuration => _totalPausedDuration;
+
+  /// Break time spent in *finished* breaks only, excluding the break
+  /// currently in progress. This is what gets persisted in the run snapshot:
+  /// on restore the in-progress break is recomputed from breakTotal minus
+  /// the remaining time, so including it here would double-count.
+  Duration get completedBreakDuration => _completedBreakDuration;
+
+  /// Break time spent so far, including the break currently in progress.
+  Duration get totalBreakDuration =>
+      _completedBreakDuration + _currentBreakAccrued;
+
+  /// Break time already consumed within the in-progress break
+  /// (breakTotal - breakRemaining). Zero when not on a break.
+  Duration get _currentBreakAccrued {
+    final state = _currentState;
+    if (state == null || !state.isBreak) return Duration.zero;
+    final total = state.breakTotal;
+    final remaining = state.breakRemaining;
+    return total > remaining ? total - remaining : Duration.zero;
+  }
 
   int get totalElapsedSeconds {
     if (_sessionStartTime == null) return 0;
     return DateTime.now().difference(_sessionStartTime!).inSeconds;
   }
 
+  /// Focused seconds: wall clock since the session started minus paused time
+  /// minus break time. This is the value persisted as actual_seconds and the
+  /// one the score/statistics are built on.
   int get actualElapsedSeconds {
     if (_sessionStartTime == null) return 0;
     final total = DateTime.now().difference(_sessionStartTime!);
@@ -108,7 +145,7 @@ class PomodoroEngine {
         (_pauseStartTime != null
             ? DateTime.now().difference(_pauseStartTime!)
             : Duration.zero);
-    return (total - paused).inSeconds;
+    return (total - paused - totalBreakDuration).inSeconds;
   }
 
   void setBreakDurations(int shortBreakMinutes, int longBreakMinutes) {
@@ -117,11 +154,18 @@ class PomodoroEngine {
   }
 
   void startSession(FocusSession session) {
+    // Nunca dejar un timer de descanso vivo de una sesión anterior.
+    _stopTimer();
+    _stopBreakTimer();
+
     _session = session.copyWith(
       status: SessionStatus.running,
       startedAt: DateTime.now(),
     );
     _sessionStartTime = DateTime.now();
+    _totalPausedDuration = Duration.zero;
+    _pauseStartTime = null;
+    _completedBreakDuration = Duration.zero;
 
     _endTimestamp = DateTime.now().add(session.plannedDuration);
 
@@ -144,6 +188,9 @@ class PomodoroEngine {
 
     _session = session.copyWith(status: SessionStatus.running);
     _sessionStartTime = _session.startedAt;
+    _totalPausedDuration = Duration.zero;
+    _pauseStartTime = null;
+    _completedBreakDuration = Duration.zero;
 
     _currentState = FocusSessionState(
       session: _session,
@@ -164,13 +211,31 @@ class PomodoroEngine {
 
   /// Restores a live run from a persisted snapshot, honoring the exact phase
   /// (focus cycle, break, or paused) at the time the process was killed.
-  void restoreRun(FocusSession session, FocusRunSnapshot snap) {
+  ///
+  /// A snapshot that lacks the timestamp its phase needs is rejected: a
+  /// partial snapshot must not complete a session on its own (REQ-LIFE-06).
+  /// Returns false when the snapshot was rejected.
+  bool restoreRun(FocusSession session, FocusRunSnapshot snap) {
+    final hasPhaseTimestamp = snap.isOnBreak
+        ? snap.breakEndAt != null
+        : snap.focusEndAt != null;
+    final hasPausedRemaining = snap.pausedRemaining != null;
+
+    // Paused snapshots carry pausedRemaining; running ones need the end
+    // timestamp of the phase they were in. Without either, the remaining
+    // time would fall back to "now" and complete the session by accident.
+    if (!snap.isPaused && !hasPhaseTimestamp) {
+      return false;
+    }
+    if (snap.isPaused && !hasPausedRemaining) {
+      return false;
+    }
+
     _stopTimer();
     _stopBreakTimer();
 
     _session = session.copyWith(
-      status:
-          snap.isPaused ? SessionStatus.paused : SessionStatus.running,
+      status: snap.isPaused ? SessionStatus.paused : SessionStatus.running,
     );
     _sessionStartTime = session.startedAt;
     _totalPausedDuration = snap.totalPausedDuration +
@@ -178,6 +243,7 @@ class PomodoroEngine {
             ? DateTime.now().difference(snap.pausedAt!)
             : Duration.zero);
     _pauseStartTime = snap.isPaused ? DateTime.now() : null;
+    _completedBreakDuration = snap.totalBreakDuration;
 
     if (snap.isOnBreak) {
       final total = snap.breakTotal.inSeconds > 0
@@ -226,6 +292,7 @@ class PomodoroEngine {
     }
 
     _stateController.add(_currentState!);
+    return true;
   }
 
   /// Records a blocked-app attempt on the engine session so it is persisted
@@ -301,12 +368,12 @@ class PomodoroEngine {
       SessionStatus.cancelled,
     );
 
-    final actualDuration = DateTime.now().difference(_session.startedAt);
-
     _session = _session.copyWith(
       status: newStatus,
       endedAt: DateTime.now(),
-      actualDuration: actualDuration,
+      // Focused time only: excludes pauses and breaks so the value matches
+      // what the controller persists and the statistics consume.
+      actualDuration: Duration(seconds: actualElapsedSeconds),
     );
 
     _stopTimer();
@@ -319,12 +386,12 @@ class PomodoroEngine {
   void complete() {
     if (_currentState == null) return;
 
-    final actualDuration = DateTime.now().difference(_session.startedAt);
-
     _session = _session.copyWith(
       status: SessionStatus.completed,
       endedAt: DateTime.now(),
-      actualDuration: actualDuration,
+      // Focused time only: the duration shown on the completion screen must
+      // match the value persisted in the database.
+      actualDuration: Duration(seconds: actualElapsedSeconds),
     );
 
     _stopTimer();
@@ -338,6 +405,7 @@ class PomodoroEngine {
     if (_currentState == null) return;
 
     _stopTimer();
+    _foldCurrentBreak();
 
     _breakEndTimestamp = DateTime.now().add(breakDuration);
 
@@ -351,10 +419,21 @@ class PomodoroEngine {
     _stateController.add(_currentState!);
   }
 
+  /// Folds the in-progress break into the completed-break total. Safe to
+  /// call multiple times: after folding, the live break accrual restarts
+  /// from the current breakRemaining.
+  void _foldCurrentBreak() {
+    final accrued = _currentBreakAccrued;
+    if (accrued > Duration.zero) {
+      _completedBreakDuration += accrued;
+    }
+  }
+
   void completeBreak() {
     if (_currentState == null) return;
 
     _stopBreakTimer();
+    _foldCurrentBreak();
 
     final nextCycle = _currentState!.currentCycle + 1;
 
@@ -439,11 +518,14 @@ class PomodoroEngine {
       completedCycles: completedCycles,
     );
 
+    // _session y el estado deben mantenerse sincronizados: complete(),
+    // pause() y completeBreak() reconstruyen el estado desde _session.
+    _session = updatedSession;
     _currentState = _currentState!.copyWith(session: updatedSession);
 
     if (completedCycles >= totalCycles) {
       complete();
-    } else if (completedCycles % 4 == 0) {
+    } else if (completedCycles % AppConstants.longBreakEveryCycles == 0) {
       startBreak(Duration(minutes: _longBreakMinutes));
     } else {
       startBreak(Duration(minutes: _shortBreakMinutes));
@@ -454,21 +536,6 @@ class PomodoroEngine {
     final now = DateTime.now();
     final remaining = endTimestamp.difference(now);
     return remaining.isNegative ? Duration.zero : remaining;
-  }
-
-  void recoverFromBackground(DateTime endTimestamp) {
-    _endTimestamp = endTimestamp;
-    final remaining = recoverRemaining(endTimestamp);
-
-    if (remaining == Duration.zero) {
-      _handleFocusComplete();
-    } else {
-      _startTimer();
-      if (_currentState != null) {
-        _currentState = _currentState!.copyWith(remaining: remaining);
-        _stateController.add(_currentState!);
-      }
-    }
   }
 
   void dispose() {

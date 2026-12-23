@@ -34,14 +34,6 @@
   "@commonDelete": {
     "description": "Delete action"
   },
-  "commonEdit": "Edit",
-  "@commonEdit": {
-    "description": "Edit action"
-  },
-  "commonError": "Error",
-  "@commonError": {
-    "description": "Error label"
-  },
   "commonDay": "day",
   "@commonDay": {
     "description": "Singular day"
@@ -50,44 +42,18 @@
   "@commonDays": {
     "description": "Plural days"
   },
-  "commonCycles": "cycles",
-  "@commonCycles": {
-    "description": "Cycles label"
-  },
-
   "homeTitle": "Today's focus",
   "@homeTitle": {
     "description": "Home page title"
   },
-  "homeStartButton": "Start Focus",
+  "homeStartButton": "Start focus",
   "@homeStartButton": {
     "description": "Button to start a focus session"
   },
-  "homeResumeSession": "Resume Session",
+  "homeResumeSession": "Resume session",
   "@homeResumeSession": {
     "description": "Button to resume an active focus session"
   },
-  "homeActiveSession": "Focus session in progress",
-  "@homeActiveSession": {
-    "description": "Text indicating an active focus session is running"
-  },
-  "homeStatsButton": "Statistics",
-  "@homeStatsButton": {
-    "description": "Button to view statistics"
-  },
-  "homeSettingsButton": "Settings",
-  "@homeSettingsButton": {
-    "description": "Button to view settings"
-  },
-  "homeStatFocusTimeLabel": "Focus Time",
-  "@homeStatFocusTimeLabel": {
-    "description": "Label for focus time stat"
-  },
-  "homeStatStreakLabel": "Streak",
-  "@homeStatStreakLabel": {
-    "description": "Label for streak stat"
-  },
-
   "onboardingStep1Title": "Welcome to FocusLock",
   "@onboardingStep1Title": {
     "description": "Onboarding step 1 title"
@@ -96,23 +62,7 @@
   "@onboardingStep1Subtitle": {
     "description": "Onboarding step 1 subtitle"
   },
-  "onboardingStep2Title": "Define Your Intention",
-  "@onboardingStep2Title": {
-    "description": "Onboarding step 2 title"
-  },
-  "onboardingStep2Subtitle": "Tell us what you want to accomplish. This creates commitment.",
-  "@onboardingStep2Subtitle": {
-    "description": "Onboarding step 2 subtitle"
-  },
-  "onboardingStep3Title": "Set Your Timer",
-  "@onboardingStep3Title": {
-    "description": "Onboarding step 3 title"
-  },
-  "onboardingStep3Subtitle": "Choose how long you want to focus. Start with 25 minutes.",
-  "@onboardingStep3Subtitle": {
-    "description": "Onboarding step 3 subtitle"
-  },
-  "onboardingStep4Title": "Choose Your Distractions",
+  "onboardingStep4Title": "Choose your distractions",
   "@onboardingStep4Title": {
     "description": "Onboarding step 4 title"
   },
@@ -120,7 +70,7 @@
   "@onboardingStep4Subtitle": {
     "description": "Onboarding step 4 subtitle"
   },
-  "onboardingStep5Title": "Grant Permissions",
+  "onboardingStep5Title": "Grant permissions",
   "@onboardingStep5Title": {
     "description": "Onboarding step 5 title"
   },
@@ -128,7 +78,7 @@
   "@onboardingStep5Subtitle": {
     "description": "Onboarding step 5 subtitle"
   },
-  "onboardingStep6Title": "You're Ready",
+  "onboardingStep6Title": "You're ready",
   "@onboardingStep6Title": {
     "description": "Onboarding step 6 title"
   },
@@ -140,20 +90,24 @@
   "@onboardingButtonNext": {
     "description": "Next button on onboarding"
   },
-  "onboardingButtonStart": "Get Started",
+  "onboardingButtonStart": "Get started",
+  "onboardingButtonSkip": "Skip for now",
+  "@onboardingButtonSkip": {
+    "description": "Skip onboarding; strict mode will still require permissions"
+  },
+  "onboardingPermissionsOptionalNote": "You can skip this now. Strict mode will ask for these permissions before it starts a session.",
+  "@onboardingPermissionsOptionalNote": {
+    "description": "Explains that permissions can be granted later, but strict mode requires them"
+  },
   "@onboardingButtonStart": {
     "description": "Start button on onboarding"
   },
 
-  "presessionAppbarTitle": "New Session",
-  "@presessionAppbarTitle": {
-    "description": "Pre-session page title"
-  },
   "presessionTaskLabel": "What are you working on?",
   "@presessionTaskLabel": {
     "description": "Task input label"
   },
-  "presessionTaskHint": "e.g., Deep writing, Coding Sprint...",
+  "presessionTaskHint": "e.g., deep writing, coding sprint...",
   "@presessionTaskHint": {
     "description": "Task input hint"
   },
@@ -161,26 +115,11 @@
   "@presessionDurationLabel": {
     "description": "Duration selector label"
   },
-  "presessionDurationSummary": "{duration} min will be used unless you pick another option",
-  "@presessionDurationSummary": {
-    "description": "Shows the active session duration; tap a chip to override",
-    "placeholders": {
-      "duration": {"type": "int"}
-    }
-  },
-  "presessionBlockedAppsLabel": "Blocked Apps",
-  "@presessionBlockedAppsLabel": {
-    "description": "Blocked apps section label"
-  },
-  "presessionNoBlockedApps": "No apps blocked. Tap Edit to select apps.",
+  "presessionNoBlockedApps": "No apps blocked. Tap Manage to select apps.",
   "@presessionNoBlockedApps": {
     "description": "Empty blocked apps message"
   },
-  "presessionErrorEmptyTask": "Please enter a task",
-  "@presessionErrorEmptyTask": {
-    "description": "Error when task is empty"
-  },
-  "presessionStartButton": "Start Focus",
+  "presessionStartButton": "Start focus",
   "@presessionStartButton": {
     "description": "Button to start focus session"
   },
@@ -201,52 +140,36 @@
   "@focusSkipBreak": {
     "description": "Button to skip break"
   },
-  "focusResume": "Resume Focus",
+  "focusResume": "Resume focus",
   "@focusResume": {
     "description": "Button to resume session"
   },
-  "focusPause": "Pause Session",
+  "focusPause": "Pause session",
   "@focusPause": {
     "description": "Button to pause session"
   },
-  "focusCancelDialogTitle": "Cancel Session?",
-  "@focusCancelDialogTitle": {
-    "description": "Cancel dialog title"
-  },
-  "focusCancelDialogContent": "Your progress will be saved but the session will be marked as cancelled.",
-  "@focusCancelDialogContent": {
-    "description": "Cancel dialog content"
-  },
-  "focusCancelDialogKeepGoing": "Keep Focus",
-  "@focusCancelDialogKeepGoing": {
-    "description": "Button to keep focusing"
-  },
-  "focusCancelDialogConfirm": "Cancel Session",
-  "@focusCancelDialogConfirm": {
-    "description": "Button to confirm cancellation"
-  },
-  "focusExitDialogTitle": "Leave Session?",
+  "focusExitDialogTitle": "Leave session?",
   "@focusExitDialogTitle": {
     "description": "Exit session dialog title"
   },
-  "focusExitDialogContent": "Your focus session keeps running in the background. You can resume it from the home screen or the notification.",
+  "focusExitDialogContent": "Your focus session keeps running in the background. You can resume it from the home screen.",
   "@focusExitDialogContent": {
     "description": "Exit session dialog content"
   },
-  "focusExitDialogStay": "Keep Focusing",
+  "focusExitDialogStay": "Keep focusing",
   "@focusExitDialogStay": {
     "description": "Button to stay in the focus session"
   },
-  "focusExitDialogExit": "Exit to Home",
+  "focusExitDialogExit": "Exit to home",
   "@focusExitDialogExit": {
     "description": "Button to leave the session while it keeps running"
   },
 
-  "completionTitleCompleted": "Session Complete",
+  "completionTitleCompleted": "Session complete",
   "@completionTitleCompleted": {
     "description": "Title when session completed"
   },
-  "completionTitleCancelled": "Session Ended",
+  "completionTitleCancelled": "Session ended",
   "@completionTitleCancelled": {
     "description": "Title when session cancelled"
   },
@@ -254,11 +177,11 @@
   "@completionInfoTask": {
     "description": "Task info label"
   },
-  "completionInfoScore": "Focus Score",
+  "completionInfoScore": "Focus score",
   "@completionInfoScore": {
     "description": "Score info label"
   },
-  "completionInfoCurrentStreak": "Current Streak",
+  "completionInfoCurrentStreak": "Current streak",
   "@completionInfoCurrentStreak": {
     "description": "Streak info label"
   },
@@ -279,15 +202,15 @@
   "@settingsSectionFocus": {
     "description": "Focus settings section"
   },
-  "settingsFocusDuration": "Focus Duration",
+  "settingsFocusDuration": "Focus duration",
   "@settingsFocusDuration": {
     "description": "Focus duration setting"
   },
-  "settingsShortBreak": "Short Break",
+  "settingsShortBreak": "Short break",
   "@settingsShortBreak": {
     "description": "Short break setting"
   },
-  "settingsLongBreak": "Long Break",
+  "settingsLongBreak": "Long break",
   "@settingsLongBreak": {
     "description": "Long break setting"
   },
@@ -299,11 +222,11 @@
   "@settingsSectionBlocking": {
     "description": "Blocking settings section"
   },
-  "settingsAllowBypassBlocking": "Allow Bypass Blocking",
+  "settingsAllowBypassBlocking": "Allow bypass blocking",
   "@settingsAllowBypassBlocking": {
     "description": "Allow bypass blocking setting - when enabled, blocked apps can be opened freely"
   },
-  "settingsAllowCancelSession": "Allow Cancel Session",
+  "settingsAllowCancelSession": "Allow cancel session",
   "@settingsAllowCancelSession": {
     "description": "Allow cancel session setting - when enabled, the cancel button is shown during focus"
   },
@@ -323,11 +246,11 @@
   "@settingsSectionData": {
     "description": "Data settings section"
   },
-  "settingsExportData": "Export Data",
+  "settingsExportData": "Export data",
   "@settingsExportData": {
     "description": "Export data action"
   },
-  "settingsDeleteHistory": "Delete History",
+  "settingsDeleteHistory": "Delete history",
   "@settingsDeleteHistory": {
     "description": "Delete history action"
   },
@@ -335,14 +258,11 @@
   "@settingsExportSuccess": {
     "description": "Export success message"
   },
-  "settingsExportError": "Export failed: {error}",
+  "settingsExportError": "Could not export data.",
   "@settingsExportError": {
-    "description": "Export error message",
-    "placeholders": {
-      "error": {"type": "String"}
-    }
+    "description": "Export error message"
   },
-  "settingsDeleteDialogTitle": "Delete All History",
+  "settingsDeleteDialogTitle": "Delete all history",
   "@settingsDeleteDialogTitle": {
     "description": "Delete dialog title"
   },
@@ -354,64 +274,32 @@
   "@settingsDeleteSuccess": {
     "description": "Delete success message"
   },
-  "settingsDeleteError": "Delete failed: {error}",
+  "settingsDeleteError": "Could not delete history.",
   "@settingsDeleteError": {
-    "description": "Delete error message",
-    "placeholders": {
-      "error": {"type": "String"}
-    }
+    "description": "Delete error message"
   },
 
   "statsAppbarTitle": "Statistics",
   "@statsAppbarTitle": {
     "description": "Statistics page title"
   },
-  "statsOverviewSection": "Overview",
-  "@statsOverviewSection": {
-    "description": "Overview section title"
-  },
   "statsSessionsLabel": "Sessions",
   "@statsSessionsLabel": {
     "description": "Sessions stat label"
   },
-  "statsSessionsValue": "{count} completed",
-  "statsSessionsDone": "done",
-  "@statsSessionsDone": {
-    "description": "Done sessions label"
-  },
-  "@statsSessionsValue": {
-    "description": "Sessions stat value",
-    "placeholders": {
-      "count": {"type": "int"}
-    }
-  },
-  "statsTotalFocusTimeLabel": "Focus Time",
+  "statsTotalFocusTimeLabel": "Focus time",
   "@statsTotalFocusTimeLabel": {
     "description": "Focus time stat label"
   },
-  "statsCurrentStreakLabel": "Current Streak",
+  "statsCurrentStreakLabel": "Current streak",
   "@statsCurrentStreakLabel": {
     "description": "Streak stat label"
-  },
-  "statsCurrentStreakValue": "{count} days",
-  "@statsCurrentStreakValue": {
-    "description": "Streak stat value",
-    "placeholders": {
-      "count": {"type": "int"}
-    }
   },
   "statsTodayLabel": "Today",
   "@statsTodayLabel": {
     "description": "Today section label"
   },
-  "statsTodayWithCount": "Today ({count} sessions)",
-  "@statsTodayWithCount": {
-    "description": "Today section with count",
-    "placeholders": {
-      "count": {"type": "int"}
-    }
-  },
-  "statsEmptyTodayTitle": "No sessions today",
+  "statsEmptyTodayTitle": "No completed sessions yet",
   "@statsEmptyTodayTitle": {
     "description": "Empty today title"
   },
@@ -419,7 +307,7 @@
   "@statsEmptyTodayDescription": {
     "description": "Empty today description"
   },
-  "statsEmptyTodayCta": "Start Focus",
+  "statsEmptyTodayCta": "Start focus",
   "@statsEmptyTodayCta": {
     "description": "Call to action button in the empty today state"
   },
@@ -470,15 +358,7 @@
       "percent": {"type": "int"}
     }
   },
-  "statsSuccessRateLabel": "Success Rate",
-  "@statsSuccessRateLabel": {
-    "description": "Success rate metric label"
-  },
-  "statsSuccessRateSubtitle": "Strict mode intact",
-  "@statsSuccessRateSubtitle": {
-    "description": "Subtitle of the success rate metric"
-  },
-  "statsPausesUsed": "{count, plural, =1{{count} pause override used} other{{count} pause overrides used}}",
+  "statsPausesUsed": "{count, plural, =1{{count} cancelled session} other{{count} cancelled sessions}}",
   "@statsPausesUsed": {
     "description": "Number of pause overrides used",
     "placeholders": {
@@ -499,7 +379,7 @@
       "count": {"type": "int"}
     }
   },
-  "statsFocusChartTitle": "Focus Time (Hours)",
+  "statsFocusChartTitle": "Focus time (hours)",
   "@statsFocusChartTitle": {
     "description": "Title of the focus time bar chart section"
   },
@@ -524,7 +404,7 @@
       "value": {"type": "String"}
     }
   },
-  "statsWeeklyTotal": "Weekly Total: {value}",
+  "statsWeeklyTotal": "Weekly total: {value}",
   "@statsWeeklyTotal": {
     "description": "Total focus time of the week",
     "placeholders": {
@@ -546,22 +426,7 @@
   "@statsInterventionsSubtitle": {
     "description": "Subtitle of the interventions section"
   },
-  "statsInterventionsTotal": "{count, plural, =1{{count} Total} other{{count} Total}}",
-  "@statsInterventionsTotal": {
-    "description": "Total number of distractions blocked",
-    "placeholders": {
-      "count": {"type": "int"}
-    }
-  },
-  "statsAppBlocking": "Blocking",
-  "@statsAppBlocking": {
-    "description": "Status pill indicating an app is being blocked"
-  },
-  "statsBlockedAppsEmpty": "No apps are being blocked yet.",
-  "@statsBlockedAppsEmpty": {
-    "description": "Shown in interventions when there are no blocked apps"
-  },
-  "statsQualityTitle": "Focus Quality & Pattern",
+  "statsQualityTitle": "Focus quality & pattern",
   "@statsQualityTitle": {
     "description": "Title of the focus quality insights section"
   },
@@ -569,7 +434,7 @@
   "@statsInsightChip": {
     "description": "Label of the insight badge"
   },
-  "statsPeakWindow": "Peak Focus Window: {start} – {end}",
+  "statsPeakWindow": "Peak focus window: {start} – {end}",
   "@statsPeakWindow": {
     "description": "Hour range where the user focuses the most",
     "placeholders": {
@@ -584,7 +449,7 @@
       "percent": {"type": "int"}
     }
   },
-  "statsConsistencyTitle": "Consistency Score",
+  "statsConsistencyTitle": "Consistency score",
   "@statsConsistencyTitle": {
     "description": "Title of the consistency score section"
   },
@@ -596,35 +461,36 @@
     }
   },
 
-  "appsAppbarTitle": "Blocked Apps",
+  "appsAppbarTitle": "Blocked apps",
   "@appsAppbarTitle": {
     "description": "Apps page title"
   },
-  "appsPermissionsRequired": "Permissions Required",
+  "appsPermissionsRequired": "Permissions required",
   "@appsPermissionsRequired": {
     "description": "Permissions required title"
   },
-  "appsGrantUsageAccess": "Grant Usage Access",
+  "appsGrantUsageAccess": "Grant usage access",
   "@appsGrantUsageAccess": {
     "description": "Grant usage access button"
   },
-  "appsGrantAccessibilityAccess": "Grant Accessibility Access",
+  "appsGrantAccessibilityAccess": "Grant accessibility access",
   "@appsGrantAccessibilityAccess": {
     "description": "Grant accessibility access button"
   },
-  "permissionsPageTitle": "Permissions Required",
+  "permissionsPageTitle": "Permissions required",
   "@permissionsPageTitle": {
     "description": "Permissions gate page title"
   },
   "permissionsPageSubtitle": "A strict session blocks other apps. FocusLock needs these permissions to work.",
+  "permissionsCheckError": "Could not check permissions.",
   "@permissionsPageSubtitle": {
     "description": "Permissions gate page subtitle"
   },
-  "permissionsUsageStats": "Usage Access",
+  "permissionsUsageStats": "Usage access",
   "@permissionsUsageStats": {
     "description": "Usage access permission label"
   },
-  "permissionsAccessibility": "Accessibility Access",
+  "permissionsAccessibility": "Accessibility access",
   "@permissionsAccessibility": {
     "description": "Accessibility permission label"
   },
@@ -641,10 +507,43 @@
     "description": "All permissions granted message"
   },
   "permissionsContinue": "Continue",
+  "permissionsNotConnected": "Not connected",
+  "@permissionsNotConnected": {
+    "description": "Accessibility is enabled in settings but the service is not bound"
+  },
+  "permissionsReconnect": "Reconnect",
+  "@permissionsReconnect": {
+    "description": "Re-open accessibility settings to let Android bind the service again"
+  },
+  "permissionsRetry": "Retry",
+  "@permissionsRetry": {
+    "description": "Re-check the permission state"
+  },
+  "permissionsNotConnectedHint": "Accessibility is enabled but the service is not connected. Open accessibility settings, turn FocusLock off and on, then retry.",
+  "notificationsDisabledHint": "Notifications are turned off for FocusLock. You will not see the session status notification.",
+  "@notificationsDisabledHint": {
+    "description": "Shown when POST_NOTIFICATIONS is denied on API 33+"
+  },
+  "@permissionsNotConnectedHint": {
+    "description": "Explains how to reconnect a crashed accessibility service"
+  },
   "@permissionsContinue": {
     "description": "Continue button on the permissions gate"
   },
   "presessionErrorRequiresApps": "Add at least one app to block before starting.",
+  "sessionActionError": "Could not complete the action. Try again.",
+  "presessionStandardNoBlockingTitle": "Start without blocking?",
+  "@presessionStandardNoBlockingTitle": {
+    "description": "Title of the dialog shown in standard mode when permissions are missing"
+  },
+  "presessionStandardNoBlockingBody": "FocusLock does not have the permissions it needs to block apps. The session will run, but apps will not be blocked.",
+  "@presessionStandardNoBlockingBody": {
+    "description": "Body of the dialog shown in standard mode when permissions are missing"
+  },
+  "presessionStandardNoBlockingContinue": "Start anyway",
+  "@presessionStandardNoBlockingContinue": {
+    "description": "Confirm button for starting a standard session without blocking"
+  },
   "@presessionErrorRequiresApps": {
     "description": "Snackbar when trying to start a session with no apps to block"
   },
@@ -652,32 +551,18 @@
   "@appsEmptyTitle": {
     "description": "Empty apps title"
   },
-  "appsErrorLoad": "Failed to load apps: {error}",
-  "@appsErrorLoad": {
-    "description": "Error loading apps",
-    "placeholders": {
-      "error": {"type": "String"}
-    }
+  "appsErrorDescription": "Could not load apps.",
+  "@appsErrorDescription": {
+    "description": "Error state description when apps fail to load"
   },
-  "statsErrorLoad": "Error loading statistics: {error}",
-  "@statsErrorLoad": {
-    "description": "Error loading statistics",
-    "placeholders": {
-      "error": {"type": "String"}
-    }
+  "statsErrorDescription": "Could not load statistics.",
+  "@statsErrorDescription": {
+    "description": "Error state description when statistics fail to load"
   },
 
-  "notificationSessionActiveTitle": "Focus Session Active",
+  "notificationSessionActiveTitle": "Focus session active",
   "@notificationSessionActiveTitle": {
     "description": "Notification title for active session"
-  },
-  "notificationSessionActiveBody": "{task} - {minutes} minutes",
-  "@notificationSessionActiveBody": {
-    "description": "Notification body for active session",
-    "placeholders": {
-      "task": {"type": "String"},
-      "minutes": {"type": "int"}
-    }
   },
   "notificationSessionRecoveringBody": "{task} - {minutes} minutes remaining",
   "@notificationSessionRecoveringBody": {
@@ -686,55 +571,6 @@
       "task": {"type": "String"},
       "minutes": {"type": "int"}
     }
-  },
-
-  "achievementFirstSessionTitle": "First Step",
-  "@achievementFirstSessionTitle": {
-    "description": "First session achievement title"
-  },
-  "achievementFirstSessionDescription": "Complete your first focus session",
-  "@achievementFirstSessionDescription": {
-    "description": "First session achievement description"
-  },
-  "achievementStreak3Title": "Consistent",
-  "@achievementStreak3Title": {
-    "description": "3-day streak achievement title"
-  },
-  "achievementStreak3Description": "Maintain a 3-day streak",
-  "@achievementStreak3Description": {
-    "description": "3-day streak achievement description"
-  },
-  "achievementStreak7Title": "Dedicated",
-  "@achievementStreak7Title": {
-    "description": "7-day streak achievement title"
-  },
-  "achievementStreak7Description": "Maintain a 7-day streak",
-  "@achievementStreak7Description": {
-    "description": "7-day streak achievement description"
-  },
-  "achievementSessions10Title": "Focused",
-  "@achievementSessions10Title": {
-    "description": "10 sessions achievement title"
-  },
-  "achievementSessions10Description": "Complete 10 focus sessions",
-  "@achievementSessions10Description": {
-    "description": "10 sessions achievement description"
-  },
-  "achievementSessions50Title": "Disciplined",
-  "@achievementSessions50Title": {
-    "description": "50 sessions achievement title"
-  },
-  "achievementSessions50Description": "Complete 50 focus sessions",
-  "@achievementSessions50Description": {
-    "description": "50 sessions achievement description"
-  },
-  "achievementFocus10hTitle": "Deep Worker",
-  "@achievementFocus10hTitle": {
-    "description": "10 hours focus achievement title"
-  },
-  "achievementFocus10hDescription": "Accumulate 10 hours of focus time",
-  "@achievementFocus10hDescription": {
-    "description": "10 hours focus achievement description"
   },
 
   "navHome": "Home",
@@ -746,12 +582,13 @@
   "@commonClear": {
     "description": "Clear text field action"
   },
-
-  "homeCalmMind": "Calm Mind",
-  "@homeCalmMind": {
-    "description": "Header chip label"
+  "commonRetry": "Retry",
+  "@commonRetry": {
+    "description": "Retry button label"
   },
-  "homeScheduleReady": "Your scheduled deep session is ready.",
+
+  "homeScheduleReady": "Ready for your next focus session.",
+  "homeScheduleActive": "You have a focus session in progress.",
   "@homeScheduleReady": {
     "description": "Subtitle under the greeting"
   },
@@ -776,18 +613,14 @@
       "count": {"type": "int"}
     }
   },
-  "homeBestStreak": "Best: {count} days",
+  "homeBestStreak": "{count, plural, =1{Best: 1 day} other{Best: {count} days}}",
   "@homeBestStreak": {
     "description": "Best streak value",
     "placeholders": {
       "count": {"type": "int"}
     }
   },
-  "homeStreakActive": "Active",
-  "@homeStreakActive": {
-    "description": "Streak badge"
-  },
-  "homeRecentActivity": "Recent Activity",
+  "homeRecentActivity": "Recent activity",
   "@homeRecentActivity": {
     "description": "Recent sessions section title"
   },
@@ -808,10 +641,6 @@
     "description": "Cancelled session status"
   },
 
-  "presessionSetupChip": "Session Setup",
-  "@presessionSetupChip": {
-    "description": "Pre-session header chip"
-  },
   "presessionReadyTitle": "Ready to focus?",
   "@presessionReadyTitle": {
     "description": "Pre-session header title"
@@ -819,14 +648,6 @@
   "presessionReadySubtitle": "Set your intention and lock away distractions.",
   "@presessionReadySubtitle": {
     "description": "Pre-session header subtitle"
-  },
-  "presessionRequired": "Required",
-  "@presessionRequired": {
-    "description": "Task input required badge"
-  },
-  "presessionTaskDefault": "Build my Flutter application",
-  "@presessionTaskDefault": {
-    "description": "Default task text prefilled in the input"
   },
   "presessionCustom": "Custom",
   "@presessionCustom": {
@@ -836,7 +657,7 @@
   "@presessionCustomDuration": {
     "description": "Custom duration bottom sheet title"
   },
-  "presessionCustomSet": "Set Duration",
+  "presessionCustomSet": "Set duration",
   "@presessionCustomSet": {
     "description": "Confirm button for the custom duration sheet"
   },
@@ -873,7 +694,7 @@
       "count": {"type": "int"}
     }
   },
-  "presessionEnforcementMode": "Enforcement Mode",
+  "presessionEnforcementMode": "Enforcement mode",
   "@presessionEnforcementMode": {
     "description": "Enforcement mode section title"
   },
@@ -881,7 +702,8 @@
   "@modeStandard": {
     "description": "Standard enforcement mode name"
   },
-  "modeStandardDescription": "Leave when you need to without penalty. Keeps track of intentional exits.",
+  "modeStandardDescription": "You can end the session early if you need to. Early exits are saved as cancelled.",
+  "modeStandardDescriptionNoCancel": "You cannot end the session early. Blocking can have an emergency exit if you enable it.",
   "@modeStandardDescription": {
     "description": "Standard enforcement mode description"
   },
@@ -889,26 +711,19 @@
   "@modeStrict": {
     "description": "Strict enforcement mode name"
   },
-  "modeStrictDescription": "Leaving counts as an interruption. Emergency unlock requires a 60-second cooldown wait.",
-  "@modeStrictDescription": {
+  "modeStrictDescription": "No cancel button and no bypass. The session runs until the end.",
+  "settingsModeAppliesNextSession": "Applies to the next sessions. A session already running keeps the mode it started with.",
+  "settingsStrictLocked": "Disabled in strict mode",
+  "@settingsModeAppliesNextSession": {
+    "description": "Explains that the global mode change does not affect a running session"
+  },
+ "@modeStrictDescription": {
     "description": "Strict enforcement mode description"
   },
   "modeRecommended": "Recommended",
   "@modeRecommended": {
     "description": "Recommended mode badge"
   },
-  "presessionStartWithDuration": "Start Focus ({min} min)",
-  "@presessionStartWithDuration": {
-    "description": "Start button including the chosen duration",
-    "placeholders": {
-      "min": {"type": "int"}
-    }
-  },
-  "presessionFaceDownTip": "Putting your phone face-down will automatically dim the display.",
-  "@presessionFaceDownTip": {
-    "description": "Tip about face-down display dimming"
-  },
-
   "focusModeStrict": "STRICT FOCUS",
   "@focusModeStrict": {
     "description": "Strict mode chip label"
@@ -929,10 +744,6 @@
   "@focusPausedLabel": {
     "description": "Paused state indicator"
   },
-  "focusNoAppsBlocked": "No apps blocked",
-  "@focusNoAppsBlocked": {
-    "description": "Message when no apps are blocked"
-  },
   "focusLockedDownCount": "{count, plural, =1{Phone is locked down • {count} app blocked} other{Phone is locked down • {count} apps blocked}}",
   "@focusLockedDownCount": {
     "description": "Message when one or more apps are blocked",
@@ -940,27 +751,59 @@
       "count": {"type": "int"}
     }
   },
-  "focusZenPill": "Put your phone down and dive in.",
-  "@focusZenPill": {
-    "description": "Zen mantra shown during focus"
+  "focusBlockingInactive": "Blocking inactive",
+  "@focusBlockingInactive": {
+    "description": "Shown when the session runs but blocking is not effective"
   },
+  "focusBlockingInactiveReason": "Blocking inactive: {reason}",
+  "@focusBlockingInactiveReason": {
+    "description": "Shown when blocking is not effective, with the cause",
+    "placeholders": {
+      "reason": {"type": "String"}
+    }
+  },
+  "focusBlockingReasonPermission": "accessibility permission missing",
+  "@focusBlockingReasonPermission": {
+    "description": "Cause: accessibility permission is missing"
+  },
+  "focusBlockingReasonService": "service not connected",
+  "@focusBlockingReasonService": {
+    "description": "Cause: accessibility service is not bound"
+  },
+  "focusBlockingReasonError": "native error",
+  "focusBlockingReasonUnknown": "could not check the blocking state",
+  "@focusBlockingReasonUnknown": {
+    "description": "Shown when the native bridge could not be queried at all"
+  },
+  "focusBlockingNoApps": "Blocking inactive: no apps selected",
+  "@focusBlockingNoApps": {
+    "description": "Shown when blocking is armed but the blocked list is empty"
+  },
+  "@focusBlockingReasonError": {
+    "description": "Cause: native blocking call failed"
+  },
+  "focusBlockingWithExit": "Blocking with exit allowed",
+  "@focusBlockingWithExit": {
+    "description": "Shown when allowEmergencyExit is on: attempts are logged, not blocked"
+  },
+  "focusPauseDisabledStrict": "Strict mode does not allow pausing",
+  "@focusPauseDisabledStrict": {
+    "description": "Explains why the pause button is unavailable in strict mode"
+  },
+
   "focusEndSessionEarly": "End session early",
   "@focusEndSessionEarly": {
     "description": "Action to end the session early"
   },
-  "focusSheetTitle": "Break Focus Session?",
+  "focusSheetTitle": "Break focus session?",
   "@focusSheetTitle": {
     "description": "End session confirmation sheet title"
   },
-  "focusSheetBody": "Your current streak will reset for today.",
+  "focusSheetBody": "This session will be saved as cancelled and won't count toward your streak.",
   "@focusSheetBody": {
     "description": "End session confirmation sheet body"
   },
-  "focusUnlockPhone": "Unlock Phone",
-  "@focusUnlockPhone": {
-    "description": "Button to cancel the session and unlock the phone"
-  },
-  "focusSheetConfirm": "End Session",
+  "focusSheetConfirm": "End session",
   "@focusSheetConfirm": {
     "description": "Confirm button to end the session early (standard mode)"
   },
@@ -968,14 +811,6 @@
   "blockedDefaultTask": "Your focus session",
   "@blockedDefaultTask": {
     "description": "Fallback task label when no intention is set"
-  },
-  "blockedFallbackApp": "This app",
-  "@blockedFallbackApp": {
-    "description": "Fallback blocked app name"
-  },
-  "blockedInterventionGate": "Intervention Gate",
-  "@blockedInterventionGate": {
-    "description": "Blocked app page badge"
   },
   "blockedStayFocused": "Stay focused.",
   "@blockedStayFocused": {
@@ -989,22 +824,11 @@
   "@blockedYouChose": {
     "description": "Intention card label"
   },
-  "blockedDeepWork": "Deep Work",
-  "@blockedDeepWork": {
-    "description": "Intention card badge"
-  },
   "blockedTimeRemaining": "{time} remaining",
   "@blockedTimeRemaining": {
     "description": "Remaining focus time",
     "placeholders": {
       "time": {"type": "String"}
-    }
-  },
-  "blockedSessionTarget": "Session target: {minutes}m",
-  "@blockedSessionTarget": {
-    "description": "Planned session duration",
-    "placeholders": {
-      "minutes": {"type": "int"}
     }
   },
   "blockedAppIsLocked": "{app} is locked",
@@ -1014,16 +838,12 @@
       "app": {"type": "String"}
     }
   },
-  "blockedFocusShield": "Scheduled inside your focus shield",
-  "@blockedFocusShield": {
-    "description": "Blocked app card subtitle"
-  },
-  "blockedStrictActive": "Strict Mode is active",
+  "blockedStrictActive": "Strict mode is active",
   "@blockedStrictActive": {
     "description": "Strict mode warning title"
   },
-  "blockedStrictWarning": "Leaving this session early will be permanently logged as an interruption on your weekly streak.",
-  "@blockedStrictWarning": {
+  "blockedStrictWarning": "Strict mode is on: this session can't be ended early. Head back to your timer.",
+   "@blockedStrictWarning": {
     "description": "Strict mode warning body"
   },
   "blockedReturnToFocus": "Return to focus",
@@ -1053,5 +873,13 @@
   "blockedQuitSession": "Quit session",
   "@blockedQuitSession": {
     "description": "Abandon session sheet secondary action"
+  },
+  "presessionSessionTotal": "{cycles, plural, =1{1 cycle of {min} min} other{{cycles} cycles of {min} min}}",
+  "@presessionSessionTotal": {
+    "description": "Total structure of the session shown above the start button",
+    "placeholders": {
+      "cycles": {"type": "int"},
+      "min": {"type": "int"}
+    }
   }
 }

@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:focuslock/core/database/app_database.dart' as db;
 import 'package:focuslock/features/focus/domain/entities/focus_session.dart';
+import 'package:focuslock/features/focus/domain/entities/state_machine.dart';
 
 class FocusSessionRepository {
   final db.AppDatabase _database;
@@ -21,12 +22,29 @@ class FocusSessionRepository {
         interruptions: Value(session.interruptionCount),
         blockedAttempts: Value(session.blockedAttemptCount),
         score: Value(session.score),
+        enforcementLevel: Value(session.enforcementLevel),
       ),
     );
   }
 
+  /// Marks leftover active rows as interrupted. The transition goes through
+  /// the state machine instead of writing the status straight to SQLite
+  /// (REQ-LIFE-02): a row that cannot legally become interrupted is left
+  /// alone rather than put in an impossible state.
   Future<void> invalidateActiveSessions() async {
-    await _database.invalidateActiveSessions();
+    final machine = FocusSessionStateMachine();
+    final active = await _database.getActiveSession();
+    if (active == null) return;
+
+    final current = _stringToStatus(active.status);
+    if (!machine.canTransition(current, SessionStatus.interrupted)) return;
+
+    await _database.update(_database.focusSessions).replace(
+      active.copyWith(
+        status: machine.transition(current, SessionStatus.interrupted).name,
+        endedAt: Value(DateTime.now()),
+      ),
+    );
   }
 
   Future<void> updateSession(FocusSession session, {int? rowId}) async {
@@ -44,6 +62,7 @@ class FocusSessionRepository {
         interruptions: Value(session.interruptionCount),
         blockedAttempts: Value(session.blockedAttemptCount),
         score: Value(session.score),
+        enforcementLevel: Value(session.enforcementLevel),
       ),
     );
   }
@@ -60,11 +79,6 @@ class FocusSessionRepository {
 
   Future<List<FocusSession>> getCompletedSessions() async {
     final data = await _database.getCompletedSessions();
-    return data.map(_toEntity).toList();
-  }
-
-  Future<List<FocusSession>> getSessionsByDate(DateTime date) async {
-    final data = await _database.getSessionsByDate(date);
     return data.map(_toEntity).toList();
   }
 
@@ -94,6 +108,7 @@ class FocusSessionRepository {
       interruptionCount: data.interruptions,
       blockedAttemptCount: data.blockedAttempts,
       score: data.score,
+      enforcementLevel: data.enforcementLevel,
     );
   }
 

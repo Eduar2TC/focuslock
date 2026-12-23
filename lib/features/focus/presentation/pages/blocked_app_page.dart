@@ -1,11 +1,11 @@
-import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
+import 'package:focuslock/app/dependencies.dart';
+import 'package:focuslock/core/extensions/extensions.dart';
 import 'package:focuslock/l10n/app_localizations.dart';
 import 'package:focuslock/shared/theme/app_theme.dart';
-import 'package:focuslock/core/extensions/extensions.dart';
-import 'package:focuslock/app/dependencies.dart';
 
 class BlockedAppPage extends ConsumerStatefulWidget {
   const BlockedAppPage({super.key});
@@ -26,25 +26,58 @@ class _BlockedAppPageState extends ConsumerState<BlockedAppPage> {
   /// remaining time, and surface any app that triggered the blocking.
   Future<void> _restoreSession() async {
     final controller = ref.read(focusSessionControllerProvider);
-    if (controller != null && controller.session.isActive) return;
+    if (controller != null && controller.session.isActive) {
+      await _consumeAttempt();
+      return;
+    }
 
     try {
-      final active =
-          await ref.read(focusSessionRepositoryProvider).getActiveSession();
+      final active = await ref.read(focusSessionRepositoryProvider).getActiveSession();
       if (active == null || !active.isActive || !mounted) return;
 
-      await ref
-          .read(focusSessionControllerProvider.notifier)
-          .restoreActiveSession(active);
+      await ref.read(focusSessionControllerProvider.notifier).restoreActiveSession(active);
+      await _consumeAttempt();
+    } catch (_) {
+      // Non-fatal: fall back to the default task/empty state, but the failure
+      // stays observable (REQ-BLK-21).
+      if (!mounted) return;
+      ref.read(blockingErrorProvider.notifier).state = 'blocking_error';
+    }
+  }
+
+  /// Reads the pending blocked-app attempt, stores it for the card and
+  /// counts it once. On a cold start this page is the one that mounts, so
+  /// the attempt would otherwise be lost (REQ-BLK-24).
+  Future<void> _consumeAttempt() async {
+    try {
+      // Peek first: only consume when a session is actually active, so an
+      // attempt from a finished session is not counted (REQ-BLK-15).
+      final pending =
+          await ref.read(nativeFocusServiceProvider).peekLastBlockedAppAttempt();
+      if (pending == null || !mounted) return;
+      final sessionState = ref.read(focusSessionControllerProvider);
+      if (sessionState == null || !sessionState.session.isActive) return;
 
       final attempt =
           await ref.read(nativeFocusServiceProvider).getLastBlockedAppAttempt();
-      if (attempt != null && mounted) {
-        final packageName = attempt['packageName'] ?? attempt.values.first;
-        ref.read(blockedAppAttemptProvider.notifier).state = packageName;
-      }
+      if (attempt == null || !mounted) return;
+      final packageName = attempt['packageName'] ?? attempt.values.first;
+      // Display the human name; the package is only the fallback.
+      final appName = attempt['appName'] ?? packageName;
+      ref.read(blockedAppAttemptProvider.notifier).state = appName;
+      // Cuenta todas las intercepciones pendientes, no solo la última
+      // (REQ-BLK-35).
+      final count =
+          await ref.read(nativeFocusServiceProvider).consumeBlockedAttempts();
+      if (!mounted) return;
+      await ref
+          .read(focusSessionControllerProvider.notifier)
+          .onBlockedAppAttempts(count);
     } catch (_) {
-      // Non-fatal: fall back to the default task/empty state.
+      // Non-fatal: the card falls back to the generic copy, but the failure
+      // stays observable (REQ-BLK-21).
+      if (!mounted) return;
+      ref.read(blockingErrorProvider.notifier).state = 'blocking_error';
     }
   }
 
@@ -52,33 +85,37 @@ class _BlockedAppPageState extends ConsumerState<BlockedAppPage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final state = ref.watch(focusSessionControllerProvider);
-    final attemptedPackage = ref.watch(blockedAppAttemptProvider);
-    final session = state?.session;
-    final task = session?.task ?? l10n.blockedDefaultTask;
-    final remaining = state?.remaining ?? Duration.zero;
-    final progress = state?.progress ?? 0.0;
-    final planned = state?.session.plannedDuration ?? Duration.zero;
-    final isStrict =
-        ref.read(settingsRepositoryProvider).enforcementLevel == 'strict';
-    final allowCancel = isStrict
-        ? false
-        : ref.read(settingsRepositoryProvider).allowCancelSession;
+    final task = state?.session.task ?? l10n.blockedDefaultTask;
+    // The active phase decides the countdown: during a break the focus
+    // remaining is frozen, so showing it would be wrong (REQ-BLK-23).
+    final remaining = state == null
+        ? Duration.zero
+        : (state.isBreak ? state.breakRemaining : state.remaining);
+    final blockedApp = ref.watch(blockedAppAttemptProvider);
+    final settings = ref.read(settingsRepositoryProvider);
+    // The running session owns its mode (ADR-003).
+    final isStrict = state?.session.isStrict ??
+        settings.enforcementLevel == 'strict';
+    final allowCancel = isStrict ? false : settings.allowCancelSession;
 
-    final appName = _blockedAppName(ref, l10n, attemptedPackage);
-
+    // In strict mode the system back button must not dismiss the gate; in
+    // normal mode back returns to the focus timer. Always handle it here so
+    // the result does not depend on whether /focus was below in the stack.
     return PopScope(
-      canPop: isStrict,
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop || isStrict) return;
+        _returnToFocus();
+      },
       child: Scaffold(
         backgroundColor: AppTheme.backgroundColor,
         body: SafeArea(
           child: ListView(
             padding: const EdgeInsets.all(20),
             children: [
-              const SizedBox(height: 12),
-              const _Emblem(),
-              const SizedBox(height: 20),
-              _buildBadge(l10n),
-              const SizedBox(height: 18),
+              const SizedBox(height: 16),
+              const Center(child: _InterventionEmblem()),
+              const SizedBox(height: 28),
               Text(
                 l10n.blockedStayFocused,
                 textAlign: TextAlign.center,
@@ -88,74 +125,18 @@ class _BlockedAppPageState extends ConsumerState<BlockedAppPage> {
               Text(
                 l10n.blockedBreathe,
                 textAlign: TextAlign.center,
-                style: Theme.of(context)
-                    .textTheme
-                    .bodySmall
-                    ?.copyWith(fontSize: 14),
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 14),
               ),
               const SizedBox(height: 24),
-              _buildIntentionCard(
-                  context, l10n, task, remaining, progress, planned),
-              const SizedBox(height: 12),
-              _buildBlockedAppCard(context, l10n, appName),
-              const SizedBox(height: 12),
-              if (isStrict) _buildStrictWarning(context, l10n),
+              _buildIntentionCard(context, l10n, task, remaining, blockedApp),
+              if (isStrict) ...[
+                const SizedBox(height: 12),
+                _buildStrictWarning(context, l10n),
+              ],
               const SizedBox(height: 24),
               _buildActionSuite(context, l10n, ref, allowCancel),
             ],
           ),
-        ),
-      ),
-    );
-  }
-
-  String _blockedAppName(
-      WidgetRef ref, AppLocalizations l10n, String? packageName) {
-    if (packageName == null) return l10n.blockedFallbackApp;
-    final repository = ref.read(appRepositoryProvider);
-    final match = repository
-        .getBlockedApps()
-        .where((a) => a.packageName == packageName)
-        .toList();
-    if (match.isNotEmpty && match.first.appName.isNotEmpty) {
-      return match.first.appName;
-    }
-    return packageName;
-  }
-
-  Widget _buildBadge(AppLocalizations l10n) {
-    return Center(
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-        decoration: BoxDecoration(
-          color: AppTheme.surfaceContainerHigh,
-          borderRadius: BorderRadius.circular(9999),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SizedBox(
-              width: 6,
-              height: 6,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: AppTheme.primaryColor,
-                  shape: BoxShape.circle,
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Text(
-              l10n.blockedInterventionGate,
-              style: const TextStyle(
-                fontFamily: AppTheme.fontFamily,
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                letterSpacing: 0.5,
-                color: AppTheme.onSurfaceVariant,
-              ),
-            ),
-          ],
         ),
       ),
     );
@@ -166,8 +147,7 @@ class _BlockedAppPageState extends ConsumerState<BlockedAppPage> {
     AppLocalizations l10n,
     String task,
     Duration remaining,
-    double progress,
-    Duration planned,
+    String? blockedApp,
   ) {
     return Container(
       padding: const EdgeInsets.all(20),
@@ -178,40 +158,38 @@ class _BlockedAppPageState extends ConsumerState<BlockedAppPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  l10n.blockedYouChose,
-                  style: const TextStyle(
-                    fontFamily: AppTheme.fontFamily,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 1.2,
-                    color: AppTheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                decoration: BoxDecoration(
-                  color: AppTheme.primaryContainer.withValues(alpha: 0.18),
-                  borderRadius: BorderRadius.circular(9999),
-                ),
-                child: Text(
-                  l10n.blockedDeepWork,
-                  style: const TextStyle(
-                    fontFamily: AppTheme.fontFamily,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: AppTheme.primaryColor,
-                  ),
-                ),
-              ),
-            ],
+          Text(
+            l10n.blockedYouChose,
+            style: const TextStyle(
+              fontFamily: AppTheme.fontFamily,
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 1.2,
+              color: AppTheme.onSurfaceVariant,
+            ),
           ),
-          const SizedBox(height: 16),
+          if (blockedApp != null) ...[
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                const Icon(Icons.block_rounded,
+                    size: 16, color: AppTheme.warningColor),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    l10n.blockedAppIsLocked(blockedApp),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: AppTheme.warningColor,
+                          fontWeight: FontWeight.w600,
+                        ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+          const SizedBox(height: 14),
           Row(
             children: [
               Container(
@@ -222,7 +200,7 @@ class _BlockedAppPageState extends ConsumerState<BlockedAppPage> {
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: const Icon(
-                  Icons.terminal_rounded,
+                  Icons.track_changes_rounded,
                   size: 24,
                   color: AppTheme.primaryColor,
                 ),
@@ -234,7 +212,7 @@ class _BlockedAppPageState extends ConsumerState<BlockedAppPage> {
                   children: [
                     Text(
                       task,
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
@@ -260,87 +238,6 @@ class _BlockedAppPageState extends ConsumerState<BlockedAppPage> {
               ),
             ],
           ),
-          const SizedBox(height: 16),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(9999),
-            child: LinearProgressIndicator(
-              value: progress.clamp(0.0, 1.0),
-              minHeight: 8,
-              backgroundColor: AppTheme.surfaceContainerHighest,
-              valueColor: const AlwaysStoppedAnimation(AppTheme.primaryColor),
-            ),
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              const Text(
-                '00:00',
-                style: TextStyle(
-                  fontFamily: AppTheme.fontFamily,
-                  fontSize: 11,
-                  color: AppTheme.onSurfaceVariant,
-                ),
-              ),
-              const Spacer(),
-              Text(
-                l10n.blockedSessionTarget(planned.inMinutes),
-                style: const TextStyle(
-                  fontFamily: AppTheme.fontFamily,
-                  fontSize: 11,
-                  color: AppTheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildBlockedAppCard(
-    BuildContext context,
-    AppLocalizations l10n,
-    String appName,
-  ) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppTheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: AppTheme.surfaceContainerHigh,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: const Icon(Icons.block_rounded,
-                size: 20, color: AppTheme.tertiaryColor),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l10n.blockedAppIsLocked(appName),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.titleSmall,
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  l10n.blockedFocusShield,
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ],
-            ),
-          ),
-          const Icon(Icons.lock_rounded,
-              size: 20, color: AppTheme.onSurfaceVariant),
         ],
       ),
     );
@@ -370,10 +267,7 @@ class _BlockedAppPageState extends ConsumerState<BlockedAppPage> {
                 const SizedBox(height: 4),
                 Text(
                   l10n.blockedStrictWarning,
-                  style: Theme.of(context)
-                      .textTheme
-                      .bodySmall
-                      ?.copyWith(height: 1.4),
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(height: 1.4),
                 ),
               ],
             ),
@@ -395,13 +289,10 @@ class _BlockedAppPageState extends ConsumerState<BlockedAppPage> {
           width: double.infinity,
           height: 56,
           child: FilledButton.icon(
-            onPressed: () {
-              if (context.canPop()) {
-                context.pop();
-              } else {
-                context.go('/focus');
-              }
-            },
+            // Always replace with /focus: with more than one entry in the
+            // stack a pop only revealed another /blocked-app page, so the
+            // user needed several taps to return to the timer (REQ-BLK-34).
+            onPressed: _returnToFocus,
             icon: const Icon(Icons.arrow_back_rounded,
                 size: 20, color: AppTheme.onPrimaryContainer),
             label: Text(l10n.blockedReturnToFocus),
@@ -436,18 +327,30 @@ class _BlockedAppPageState extends ConsumerState<BlockedAppPage> {
             const Icon(Icons.psychology_rounded,
                 size: 14, color: AppTheme.onSurfaceVariant),
             const SizedBox(width: 6),
-            Text(
-              l10n.blockedUrges,
-              style: const TextStyle(
-                fontFamily: AppTheme.fontFamily,
-                fontSize: 12,
-                color: AppTheme.onSurfaceVariant,
+            Flexible(
+              child: Text(
+                l10n.blockedUrges,
+                style: const TextStyle(
+                  fontFamily: AppTheme.fontFamily,
+                  fontSize: 12,
+                  color: AppTheme.onSurfaceVariant,
+                ),
               ),
             ),
           ],
         ),
       ],
     );
+  }
+
+  /// Consume los intentos que llegaron mientras esta página ya estaba
+  /// montada (p. ej. lanzamientos rápidos seguidos) antes de volver al
+  /// temporizador. Si no, FocusPage encuentra el intento pendiente y reabre
+  /// /blocked-app en el primer tap (REQ-BLK-34, REQ-BLK-35).
+  Future<void> _returnToFocus() async {
+    await _consumeAttempt();
+    if (!mounted) return;
+    context.go('/focus');
   }
 
   void _showAbandonSheet(
@@ -487,10 +390,7 @@ class _BlockedAppPageState extends ConsumerState<BlockedAppPage> {
               Text(
                 l10n.blockedBreath,
                 textAlign: TextAlign.center,
-                style: Theme.of(sheetContext)
-                    .textTheme
-                    .bodySmall
-                    ?.copyWith(fontSize: 13),
+                style: Theme.of(sheetContext).textTheme.bodySmall?.copyWith(fontSize: 13),
               ),
               const SizedBox(height: 20),
               SizedBox(
@@ -509,15 +409,29 @@ class _BlockedAppPageState extends ConsumerState<BlockedAppPage> {
               const SizedBox(height: 8),
               SizedBox(
                 width: double.infinity,
-                height: 40,
+                height: 48,
                 child: TextButton(
-                  onPressed: () {
+                  onPressed: () async {
                     Navigator.pop(sheetContext);
-                    ref.read(focusSessionControllerProvider.notifier).cancel();
+                    // Esperar el desarme antes de navegar: si falla, el error
+                    // queda visible (REQ-LIFE-14).
+                    try {
+                      await ref
+                          .read(focusSessionControllerProvider.notifier)
+                          .cancel();
+                    } catch (_) {
+                      if (mounted) {
+                        ref.read(blockingErrorProvider.notifier).state =
+                            'blocking_error';
+                      }
+                    }
+                    if (!mounted) return;
                     context.go('/home');
                   },
                   style: TextButton.styleFrom(
                     foregroundColor: AppTheme.errorColor,
+                    backgroundColor: AppTheme.errorColor.withValues(alpha: 0.12),
+                    minimumSize: const Size(0, 48),
                     shape: const StadiumBorder(),
                   ),
                   child: Text(l10n.blockedQuitSession),
@@ -531,14 +445,18 @@ class _BlockedAppPageState extends ConsumerState<BlockedAppPage> {
   }
 }
 
-class _Emblem extends StatefulWidget {
-  const _Emblem();
+/// Candado central con una onda expansiva detrás. La onda se pinta como
+/// fondo (painter) del emblema y se desborda visualmente sin ocupar espacio
+/// de layout, así que nada debajo se mueve. Respeta "reducir movimiento".
+class _InterventionEmblem extends StatefulWidget {
+  const _InterventionEmblem();
 
   @override
-  State<_Emblem> createState() => _EmblemState();
+  State<_InterventionEmblem> createState() => _InterventionEmblemState();
 }
 
-class _EmblemState extends State<_Emblem> with SingleTickerProviderStateMixin {
+class _InterventionEmblemState extends State<_InterventionEmblem>
+    with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
 
   @override
@@ -546,8 +464,20 @@ class _EmblemState extends State<_Emblem> with SingleTickerProviderStateMixin {
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(seconds: 2),
-    )..repeat(reverse: true);
+      duration: const Duration(milliseconds: 1500),
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    if (reduceMotion) {
+      _controller.stop();
+      _controller.value = 0;
+    } else if (!_controller.isAnimating) {
+      _controller.repeat();
+    }
   }
 
   @override
@@ -558,78 +488,75 @@ class _EmblemState extends State<_Emblem> with SingleTickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: AnimatedBuilder(
-        animation: _controller,
-        builder: (context, child) {
-          final t = _controller.value;
-          return SizedBox(
-            width: 130,
-            height: 130,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                Opacity(
-                  opacity: 0.35 + (0.3 * (1 - t)),
-                  child: Container(
-                    width: 136,
-                    height: 136,
-                    decoration: BoxDecoration(
-                      color: AppTheme.primaryContainer.withValues(alpha: 0.25),
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                ),
-                Container(
-                  width: 112,
-                  height: 112,
-                  decoration: const BoxDecoration(
-                    color: AppTheme.surfaceContainerLow,
-                    shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                        color: Color(0x33000000),
-                        blurRadius: 24,
-                        offset: Offset(0, 8),
-                      ),
-                    ],
-                  ),
-                ),
-                Container(
-                  width: 64,
-                  height: 64,
-                  decoration: BoxDecoration(
-                    color: AppTheme.cardColor,
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: AppTheme.primaryColor.withValues(alpha: 0.35),
-                      width: 1,
-                    ),
-                  ),
-                  child: const Icon(
-                    Icons.lock_rounded,
-                    size: 34,
-                    color: AppTheme.primaryColor,
-                  ),
-                ),
-                for (final angle in [0.0, 1.2, 2.4, 3.6])
-                  Positioned(
-                    left: 57 + 52 * math.cos(angle) - 1.5,
-                    top: 57 + 52 * math.sin(angle) - 1.5,
-                    child: Container(
-                      width: 3,
-                      height: 3,
-                      decoration: BoxDecoration(
-                        color: AppTheme.primaryColor.withValues(alpha: 0.7),
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          );
-        },
+    return RepaintBoundary(
+      child: SizedBox(
+        width: 112,
+        height: 112,
+        child: CustomPaint(
+          painter: _WavePainter(animation: _controller, maxRadius: 230),
+          child: const _EmblemCore(),
+        ),
       ),
     );
   }
+}
+
+class _EmblemCore extends StatelessWidget {
+  const _EmblemCore();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppTheme.surfaceContainerLow,
+        shape: BoxShape.circle,
+        border: Border.all(
+          color: AppTheme.primaryColor.withValues(alpha: 0.35),
+          width: 1,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: AppTheme.primaryContainer.withValues(alpha: 0.25),
+            blurRadius: 24,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: const Center(
+        child: Icon(Icons.lock_rounded, size: 40, color: AppTheme.primaryColor),
+      ),
+    );
+  }
+}
+
+/// Anillo que se expande y se desvanece. Solo se repinta con la animación
+/// (repaint: animation), sin reconstruir widgets.
+class _WavePainter extends CustomPainter {
+  _WavePainter({required this.animation, required this.maxRadius})
+      : super(repaint: animation);
+
+  final Animation<double> animation;
+  final double maxRadius;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final progress = animation.value;
+    final radius = progress * maxRadius;
+    if (radius <= 0) return;
+    final center = size.center(Offset.zero);
+    final paint = Paint()
+      ..shader = RadialGradient(
+        colors: [
+          AppTheme.primaryColor.withAlpha(0),
+          AppTheme.primaryColor.withValues(alpha: 0.35 * (1 - progress)),
+          AppTheme.primaryColor.withValues(alpha: 0.15 * (1 - progress)),
+        ],
+        stops: const [0.0, 0.85, 1.0],
+      ).createShader(Rect.fromCircle(center: center, radius: radius));
+    canvas.drawCircle(center, radius, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _WavePainter oldDelegate) =>
+      oldDelegate.animation != animation || oldDelegate.maxRadius != maxRadius;
 }

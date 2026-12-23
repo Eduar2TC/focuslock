@@ -19,6 +19,12 @@ class FocusSessions extends Table {
   IntColumn get interruptions => integer().withDefault(const Constant(0))();
   IntColumn get blockedAttempts => integer().withDefault(const Constant(0))();
   IntColumn get score => integer().withDefault(const Constant(0))();
+
+  /// Enforcement mode the session was started with ('strict' / 'normal').
+  /// A session keeps its own mode: changing the global setting later must not
+  /// weaken a strict session that is already running (ADR-003).
+  TextColumn get enforcementLevel =>
+      text().withDefault(const Constant('normal'))();
 }
 
 @DriftDatabase(tables: [FocusSessions])
@@ -26,15 +32,17 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
-  Future<int> insertSession(FocusSessionsCompanion entry) {
-    return into(focusSessions).insert(entry);
-  }
-
-  Future<bool> updateSession(FocusSessionsCompanion entry) {
-    return update(focusSessions).replace(entry);
-  }
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+        onCreate: (m) => m.createAll(),
+        onUpgrade: (m, from, to) async {
+          if (from < 2) {
+            await m.addColumn(focusSessions, focusSessions.enforcementLevel);
+          }
+        },
+      );
 
   Future<FocusSession?> getActiveSession() {
     return (select(focusSessions)
@@ -70,17 +78,6 @@ class AppDatabase extends _$AppDatabase {
     );
   }
 
-  Future<List<FocusSession>> getSessionsByDate(DateTime date) {
-    final startOfDay = DateTime(date.year, date.month, date.day);
-    final endOfDay = startOfDay.add(const Duration(days: 1));
-    return (select(focusSessions)
-          ..where((t) =>
-              t.startedAt.isBiggerOrEqualValue(startOfDay) &
-              t.startedAt.isSmallerThanValue(endOfDay))
-          ..orderBy([(t) => OrderingTerm.desc(t.startedAt)]))
-        .get();
-  }
-
   Future<Duration> getTotalFocusTime() async {
     final result = await customSelect(
       'SELECT SUM(actual_seconds) as total FROM focus_sessions WHERE status = ?',
@@ -91,10 +88,12 @@ class AppDatabase extends _$AppDatabase {
   }
 
   Future<int> getCompletedSessionCount() async {
-    return (select(focusSessions)
-          ..where((t) => t.status.equals('completed')))
-        .get()
-        .then((list) => list.length);
+    final count = focusSessions.id.count();
+    final query = selectOnly(focusSessions)
+      ..addColumns([count])
+      ..where(focusSessions.status.equals('completed'));
+    final row = await query.getSingle();
+    return row.read(count) ?? 0;
   }
 
   Future<int> getCurrentStreak() async {
@@ -109,14 +108,24 @@ class AppDatabase extends _$AppDatabase {
 
     int streak = 0;
     final now = DateTime.now();
-    DateTime expectedDate = DateTime(now.year, now.month, now.day);
+    var expectedDate = DateTime(now.year, now.month, now.day);
+
+    // Si hoy aún no hay sesión completada, la racha sigue viva desde ayer
+    // (el usuario todavía tiene el día para mantenerla).
+    if (!dates.contains(expectedDate)) {
+      expectedDate = DateTime(
+          expectedDate.year, expectedDate.month, expectedDate.day - 1);
+    }
 
     for (final date in dates) {
       if (date.isAfter(expectedDate)) {
         continue;
       } else if (date.isAtSameMomentAs(expectedDate)) {
         streak++;
-        expectedDate = date.subtract(const Duration(days: 1));
+        // Calendar arithmetic: subtracting a fixed 24h Duration across a DST
+        // boundary lands on 23:00 of the wrong day and breaks the match.
+        expectedDate = DateTime(
+            expectedDate.year, expectedDate.month, expectedDate.day - 1);
       } else if (date.isBefore(expectedDate)) {
         break;
       }

@@ -1,19 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../features/onboarding/presentation/pages/onboarding_page.dart';
-import '../features/focus/domain/entities/focus_session.dart';
-import '../features/focus/presentation/pages/home_page.dart';
-import '../features/focus/presentation/pages/blocked_app_page.dart';
-import '../features/focus/presentation/pages/pre_session_page.dart';
-import '../features/focus/presentation/pages/focus_page.dart';
-import '../features/focus/presentation/pages/completion_page.dart';
-import '../features/settings/presentation/pages/settings_page.dart';
-import '../features/statistics/presentation/pages/statistics_page.dart';
-import '../features/apps/presentation/pages/apps_page.dart';
-import '../features/apps/presentation/pages/permissions_page.dart';
-import 'app_shell.dart';
-import 'dependencies.dart';
+import 'package:focuslock/features/onboarding/presentation/pages/onboarding_page.dart';
+import 'package:focuslock/features/focus/domain/entities/focus_session.dart';
+import 'package:focuslock/features/focus/presentation/pages/home_page.dart';
+import 'package:focuslock/features/focus/presentation/pages/blocked_app_page.dart';
+import 'package:focuslock/features/focus/presentation/pages/pre_session_page.dart';
+import 'package:focuslock/features/focus/presentation/pages/focus_page.dart';
+import 'package:focuslock/features/focus/presentation/pages/completion_page.dart';
+import 'package:focuslock/features/settings/presentation/pages/settings_page.dart';
+import 'package:focuslock/features/statistics/presentation/pages/statistics_page.dart';
+import 'package:focuslock/features/apps/presentation/pages/apps_page.dart';
+import 'package:focuslock/features/apps/presentation/pages/permissions_page.dart';
+import 'package:focuslock/app/app_shell.dart';
+import 'package:focuslock/app/dependencies.dart';
 
 /// Where the app should land when it is launched from a cold start.
 enum StartupTarget { onboarding, home, focus, blockedApp }
@@ -50,14 +50,6 @@ class StartupRouteNotifier extends ChangeNotifier {
       return;
     }
 
-    var strict = false;
-    try {
-      strict =
-          _ref.read(settingsRepositoryProvider).enforcementLevel == 'strict';
-    } catch (_) {
-      strict = false;
-    }
-
     FocusSession? activeSession;
     try {
       final repository = _ref.read(focusSessionRepositoryProvider);
@@ -67,7 +59,19 @@ class StartupRouteNotifier extends ChangeNotifier {
     }
 
     if (activeSession != null && activeSession.isActive) {
-      _set(strict ? StartupTarget.blockedApp : StartupTarget.focus);
+      // La página de intervención depende de que haya un intento pendiente,
+      // no del modo (REQ-BLK-34). El modo de la sesión lo usan el controller
+      // y las pantallas, no el arranque (REQ-LIFE-19).
+      var hasAttempt = false;
+      try {
+        final pending = await _ref
+            .read(nativeFocusServiceProvider)
+            .peekLastBlockedAppAttempt();
+        hasAttempt = pending != null;
+      } catch (_) {
+        hasAttempt = false;
+      }
+      _set(hasAttempt ? StartupTarget.blockedApp : StartupTarget.focus);
     } else {
       _set(StartupTarget.home);
     }
@@ -113,6 +117,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/onboarding',
         builder: (context, state) => const OnboardingPage(),
       ),
+      // Solo las 3 pestañas viven dentro del shell (con barra inferior).
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) =>
             AppShell(navigationShell: navigationShell),
@@ -122,14 +127,6 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/home',
                 builder: (context, state) => const HomePage(),
-              ),
-              GoRoute(
-                path: '/pre-session',
-                builder: (context, state) => const PreSessionPage(),
-              ),
-              GoRoute(
-                path: '/apps',
-                builder: (context, state) => const AppsPage(),
               ),
             ],
           ),
@@ -150,6 +147,21 @@ final routerProvider = Provider<GoRouter>((ref) {
             ],
           ),
         ],
+      ),
+      // Pantallas a pantalla completa: sin barra inferior del shell, sin
+      // Scaffold anidado dentro de otro Scaffold.
+      GoRoute(
+        path: '/pre-session',
+        builder: (context, state) => const PreSessionPage(),
+      ),
+      GoRoute(
+        path: '/apps',
+        builder: (context, state) => AppsPage(
+          // Opened from onboarding: its own permissions step already asks for
+          // them, so the banner here would be a duplicate prompt.
+          showPermissionBanner:
+              state.uri.queryParameters['from'] != 'onboarding',
+        ),
       ),
       GoRoute(
         path: '/permissions',

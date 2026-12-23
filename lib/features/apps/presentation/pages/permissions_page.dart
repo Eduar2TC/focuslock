@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:focuslock/l10n/app_localizations.dart';
 import 'package:focuslock/shared/theme/app_theme.dart';
 import 'package:focuslock/core/services/native_focus_service.dart';
@@ -46,22 +47,48 @@ class _PermissionsPageState extends ConsumerState<PermissionsPage>
   Future<void> _checkPermissions() async {
     try {
       final result = await _nativeService.hasRequiredPermissions();
-      if (mounted) {
-        setState(() {
-          _permissions = result;
-          _loading = false;
-        });
-      }
-    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _permissions = result;
+        _loading = false;
+      });
+    } catch (_) {
       if (mounted) {
         setState(() => _loading = false);
+        final l10n = AppLocalizations.of(context)!;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.permissionsCheckError)),
+        );
       }
     }
   }
 
   bool get _hasUsage => _permissions['usageStats'] ?? false;
   bool get _hasAccessibility => _permissions['accessibility'] ?? false;
-  bool get _allGranted => _hasUsage && _hasAccessibility;
+  bool get _hasAccessibilityRunning =>
+      _permissions['accessibilityRunning'] ?? false;
+
+  /// Accessibility is enabled in settings but the service is not bound (for
+  /// example after a force-stop, Android leaves it in "crashed services").
+  /// Blocking cannot work in that state, so the page must say so and offer a
+  /// way to reconnect instead of claiming everything is granted.
+  bool get _accessibilityNotConnected =>
+      _hasAccessibility && !_hasAccessibilityRunning;
+
+  bool get _allGranted =>
+      _hasUsage && _hasAccessibility && _hasAccessibilityRunning;
+
+  /// Returns to the previous screen when there is one (pushed from
+  /// pre-session); when the gate was reached with `go` (strict session
+  /// aborted), there is nothing to pop, so go to the pre-session instead of
+  /// leaving an empty route on screen.
+  void _continue() {
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go('/pre-session');
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -109,10 +136,23 @@ class _PermissionsPageState extends ConsumerState<PermissionsPage>
                       icon: Icons.accessibility_new_rounded,
                       label: l10n.permissionsAccessibility,
                       granted: _hasAccessibility,
-                      actionLabel: l10n.appsGrantAccessibilityAccess,
+                      notConnected: _accessibilityNotConnected,
+                      actionLabel: _accessibilityNotConnected
+                          ? l10n.permissionsReconnect
+                          : l10n.appsGrantAccessibilityAccess,
                       onAction: () =>
                           _nativeService.openAccessibilitySettings(),
                     ),
+                    if (_accessibilityNotConnected) ...[
+                      const SizedBox(height: 12),
+                      Text(
+                        l10n.permissionsNotConnectedHint,
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: AppTheme.warningColor,
+                            ),
+                      ),
+                    ],
                     const SizedBox(height: 20),
                     if (_allGranted) ...[
                       Container(
@@ -150,18 +190,31 @@ class _PermissionsPageState extends ConsumerState<PermissionsPage>
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-          child: SizedBox(
-            height: 56,
-            child: FilledButton.icon(
-              onPressed: _allGranted ? () => Navigator.pop(context) : null,
-              icon: const Icon(Icons.lock_open_rounded, size: 20),
-              label: Text(l10n.permissionsContinue),
-              style: FilledButton.styleFrom(
-                backgroundColor: AppTheme.primaryColor,
-                foregroundColor: AppTheme.onPrimaryColor,
-                shape: const StadiumBorder(),
+          child: Row(
+            children: [
+              if (_accessibilityNotConnected) ...[
+                TextButton(
+                  onPressed: _checkPermissions,
+                  child: Text(l10n.permissionsRetry),
+                ),
+                const SizedBox(width: 8),
+              ],
+              Expanded(
+                child: SizedBox(
+                  height: 56,
+                  child: FilledButton.icon(
+                    onPressed: _allGranted ? _continue : null,
+                    icon: const Icon(Icons.lock_open_rounded, size: 20),
+                    label: Text(l10n.permissionsContinue),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppTheme.primaryColor,
+                      foregroundColor: AppTheme.onPrimaryColor,
+                      shape: const StadiumBorder(),
+                    ),
+                  ),
+                ),
               ),
-            ),
+            ],
           ),
         ),
       ),
@@ -174,6 +227,7 @@ class _PermissionTile extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.granted,
+    this.notConnected = false,
     required this.actionLabel,
     required this.onAction,
   });
@@ -181,13 +235,23 @@ class _PermissionTile extends StatelessWidget {
   final IconData icon;
   final String label;
   final bool granted;
+
+  /// Enabled in settings but the accessibility service is not bound.
+  final bool notConnected;
   final String actionLabel;
   final VoidCallback onAction;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final color = granted ? AppTheme.successColor : AppTheme.warningColor;
+    final color = granted && !notConnected
+        ? AppTheme.successColor
+        : AppTheme.warningColor;
+    final status = !granted
+        ? l10n.permissionsMissing
+        : (notConnected
+            ? l10n.permissionsNotConnected
+            : l10n.permissionsGranted);
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -217,7 +281,7 @@ class _PermissionTile extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  granted ? l10n.permissionsGranted : l10n.permissionsMissing,
+                  status,
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: color,
                         fontWeight: FontWeight.w700,
@@ -226,7 +290,7 @@ class _PermissionTile extends StatelessWidget {
               ],
             ),
           ),
-          if (!granted)
+          if (!granted || notConnected)
             TextButton(
               onPressed: onAction,
               child: Text(actionLabel),
