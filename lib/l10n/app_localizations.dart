@@ -143,18 +143,6 @@ abstract class AppLocalizations {
   /// **'Delete'**
   String get commonDelete;
 
-  /// Edit action
-  ///
-  /// In en, this message translates to:
-  /// **'Edit'**
-  String get commonEdit;
-
-  /// Error label
-  ///
-  /// In en, this message translates to:
-  /// **'Error'**
-  String get commonError;
-
   /// Singular day
   ///
   /// In en, this message translates to:
@@ -167,12 +155,6 @@ abstract class AppLocalizations {
   /// **'days'**
   String get commonDays;
 
-  /// Cycles label
-  ///
-  /// In en, this message translates to:
-  /// **'cycles'**
-  String get commonCycles;
-
   /// Home page title
   ///
   /// In en, this message translates to:
@@ -182,44 +164,14 @@ abstract class AppLocalizations {
   /// Button to start a focus session
   ///
   /// In en, this message translates to:
-  /// **'Start Focus'**
+  /// **'Start focus'**
   String get homeStartButton;
 
   /// Button to resume an active focus session
   ///
   /// In en, this message translates to:
-  /// **'Resume Session'**
+  /// **'Resume session'**
   String get homeResumeSession;
-
-  /// Text indicating an active focus session is running
-  ///
-  /// In en, this message translates to:
-  /// **'Focus session in progress'**
-  String get homeActiveSession;
-
-  /// Button to view statistics
-  ///
-  /// In en, this message translates to:
-  /// **'Statistics'**
-  String get homeStatsButton;
-
-  /// Button to view settings
-  ///
-  /// In en, this message translates to:
-  /// **'Settings'**
-  String get homeSettingsButton;
-
-  /// Label for focus time stat
-  ///
-  /// In en, this message translates to:
-  /// **'Focus Time'**
-  String get homeStatFocusTimeLabel;
-
-  /// Label for streak stat
-  ///
-  /// In en, this message translates to:
-  /// **'Streak'**
-  String get homeStatStreakLabel;
 
   /// Onboarding step 1 title
   ///
@@ -236,7 +188,7 @@ abstract class AppLocalizations {
   /// Onboarding step 4 title
   ///
   /// In en, this message translates to:
-  /// **'Choose Your Distractions'**
+  /// **'Choose your distractions'**
   String get onboardingStep4Title;
 
   /// Onboarding step 4 subtitle
@@ -248,7 +200,7 @@ abstract class AppLocalizations {
   /// Onboarding step 5 title
   ///
   /// In en, this message translates to:
-  /// **'Grant Permissions'**
+  /// **'Grant permissions'**
   String get onboardingStep5Title;
 
   /// Onboarding step 5 subtitle
@@ -260,7 +212,7 @@ abstract class AppLocalizations {
   /// Onboarding step 6 title
   ///
   /// In en, this message translates to:
-  /// **'You\'re Ready'**
+  /// **'You\'re ready'**
   String get onboardingStep6Title;
 
   /// Onboarding step 6 subtitle
@@ -278,7 +230,7 @@ abstract class AppLocalizations {
   /// Start button on onboarding
   ///
   /// In en, this message translates to:
-  /// **'Get Started'**
+  /// **'Get started'**
   String get onboardingButtonStart;
 
   /// Skip onboarding; strict mode will still require permissions
@@ -293,12 +245,6 @@ abstract class AppLocalizations {
   /// **'You can skip this now. Strict mode will ask for these permissions before it starts a session.'**
   String get onboardingPermissionsOptionalNote;
 
-  /// Pre-session page title
-  ///
-  /// In en, this message translates to:
-  /// **'New Session'**
-  String get presessionAppbarTitle;
-
   /// Task input label
   ///
   /// In en, this message translates to:
@@ -308,7 +254,7 @@ abstract class AppLocalizations {
   /// Task input hint
   ///
   /// In en, this message translates to:
-  /// **'e.g., Deep writing, Coding Sprint...'**
+  /// **'e.g., deep writing, coding sprint...'**
   String get presessionTaskHint;
 
   /// Duration selector label
@@ -317,34 +263,16 @@ abstract class AppLocalizations {
   /// **'Duration'**
   String get presessionDurationLabel;
 
-  /// Shows the active session duration; tap a chip to override
-  ///
-  /// In en, this message translates to:
-  /// **'{duration} min will be used unless you pick another option'**
-  String presessionDurationSummary(int duration);
-
-  /// Blocked apps section label
-  ///
-  /// In en, this message translates to:
-  /// **'Blocked Apps'**
-  String get presessionBlockedAppsLabel;
-
   /// Empty blocked apps message
   ///
   /// In en, this message translates to:
-  /// **'No apps blocked. Tap Edit to select apps.'**
+  /// **'No apps blocked. Tap Manage to select apps.'**
   String get presessionNoBlockedApps;
-
-  /// Error when task is empty
-  ///
-  /// In en, this message translates to:
-  /// **'Please enter a task'**
-  String get presessionErrorEmptyTask;
 
   /// Button to start focus session
   ///
   /// In en, this message translates to:
-  /// **'Start Focus'**
+  /// **'Start focus'**
   String get presessionStartButton;
 
   /// Cycle indicator text
@@ -368,43 +296,19 @@ abstract class AppLocalizations {
   /// Button to resume session
   ///
   /// In en, this message translates to:
-  /// **'Resume Focus'**
+  /// **'Resume focus'**
   String get focusResume;
 
   /// Button to pause session
   ///
   /// In en, this message translates to:
-  /// **'Pause Session'**
+  /// **'Pause session'**
   String get focusPause;
-
-  /// Cancel dialog title
-  ///
-  /// In en, this message translates to:
-  /// **'Cancel Session?'**
-  String get focusCancelDialogTitle;
-
-  /// Cancel dialog content
-  ///
-  /// In en, this message translates to:
-  /// **'Your progress will be saved but the session will be marked as cancelled.'**
-  String get focusCancelDialogContent;
-
-  /// Button to keep focusing
-  ///
-  /// In en, this message translates to:
-  /// **'Keep Focus'**
-  String get focusCancelDialogKeepGoing;
-
-  /// Button to confirm cancellation
-  ///
-  /// In en, this message translates to:
-  /// **'Cancel Session'**
-  String get focusCancelDialogConfirm;
 
   /// Exit session dialog title
   ///
   /// In en, this message translates to:
-  /// **'Leave Session?'**
+  /// **'Leave session?'**
   String get focusExitDialogTitle;
 
   /// Exit session dialog content
@@ -416,25 +320,25 @@ abstract class AppLocalizations {
   /// Button to stay in the focus session
   ///
   /// In en, this message translates to:
-  /// **'Keep Focusing'**
+  /// **'Keep focusing'**
   String get focusExitDialogStay;
 
   /// Button to leave the session while it keeps running
   ///
   /// In en, this message translates to:
-  /// **'Exit to Home'**
+  /// **'Exit to home'**
   String get focusExitDialogExit;
 
   /// Title when session completed
   ///
   /// In en, this message translates to:
-  /// **'Session Complete'**
+  /// **'Session complete'**
   String get completionTitleCompleted;
 
   /// Title when session cancelled
   ///
   /// In en, this message translates to:
-  /// **'Session Ended'**
+  /// **'Session ended'**
   String get completionTitleCancelled;
 
   /// Task info label
@@ -446,13 +350,13 @@ abstract class AppLocalizations {
   /// Score info label
   ///
   /// In en, this message translates to:
-  /// **'Focus Score'**
+  /// **'Focus score'**
   String get completionInfoScore;
 
   /// Streak info label
   ///
   /// In en, this message translates to:
-  /// **'Current Streak'**
+  /// **'Current streak'**
   String get completionInfoCurrentStreak;
 
   /// Encouraging subtitle shown when a session completes
@@ -482,19 +386,19 @@ abstract class AppLocalizations {
   /// Focus duration setting
   ///
   /// In en, this message translates to:
-  /// **'Focus Duration'**
+  /// **'Focus duration'**
   String get settingsFocusDuration;
 
   /// Short break setting
   ///
   /// In en, this message translates to:
-  /// **'Short Break'**
+  /// **'Short break'**
   String get settingsShortBreak;
 
   /// Long break setting
   ///
   /// In en, this message translates to:
-  /// **'Long Break'**
+  /// **'Long break'**
   String get settingsLongBreak;
 
   /// Cycles setting
@@ -512,13 +416,13 @@ abstract class AppLocalizations {
   /// Allow bypass blocking setting - when enabled, blocked apps can be opened freely
   ///
   /// In en, this message translates to:
-  /// **'Allow Bypass Blocking'**
+  /// **'Allow bypass blocking'**
   String get settingsAllowBypassBlocking;
 
   /// Allow cancel session setting - when enabled, the cancel button is shown during focus
   ///
   /// In en, this message translates to:
-  /// **'Allow Cancel Session'**
+  /// **'Allow cancel session'**
   String get settingsAllowCancelSession;
 
   /// Notifications settings section
@@ -548,13 +452,13 @@ abstract class AppLocalizations {
   /// Export data action
   ///
   /// In en, this message translates to:
-  /// **'Export Data'**
+  /// **'Export data'**
   String get settingsExportData;
 
   /// Delete history action
   ///
   /// In en, this message translates to:
-  /// **'Delete History'**
+  /// **'Delete history'**
   String get settingsDeleteHistory;
 
   /// Export success message
@@ -572,7 +476,7 @@ abstract class AppLocalizations {
   /// Delete dialog title
   ///
   /// In en, this message translates to:
-  /// **'Delete All History'**
+  /// **'Delete all history'**
   String get settingsDeleteDialogTitle;
 
   /// Delete dialog content
@@ -599,59 +503,29 @@ abstract class AppLocalizations {
   /// **'Statistics'**
   String get statsAppbarTitle;
 
-  /// Overview section title
-  ///
-  /// In en, this message translates to:
-  /// **'Overview'**
-  String get statsOverviewSection;
-
   /// Sessions stat label
   ///
   /// In en, this message translates to:
   /// **'Sessions'**
   String get statsSessionsLabel;
 
-  /// Sessions stat value
-  ///
-  /// In en, this message translates to:
-  /// **'{count} completed'**
-  String statsSessionsValue(int count);
-
-  /// Done sessions label
-  ///
-  /// In en, this message translates to:
-  /// **'done'**
-  String get statsSessionsDone;
-
   /// Focus time stat label
   ///
   /// In en, this message translates to:
-  /// **'Focus Time'**
+  /// **'Focus time'**
   String get statsTotalFocusTimeLabel;
 
   /// Streak stat label
   ///
   /// In en, this message translates to:
-  /// **'Current Streak'**
+  /// **'Current streak'**
   String get statsCurrentStreakLabel;
-
-  /// Streak stat value
-  ///
-  /// In en, this message translates to:
-  /// **'{count} days'**
-  String statsCurrentStreakValue(int count);
 
   /// Today section label
   ///
   /// In en, this message translates to:
   /// **'Today'**
   String get statsTodayLabel;
-
-  /// Today section with count
-  ///
-  /// In en, this message translates to:
-  /// **'Today ({count} sessions)'**
-  String statsTodayWithCount(int count);
 
   /// Empty today title
   ///
@@ -668,7 +542,7 @@ abstract class AppLocalizations {
   /// Call to action button in the empty today state
   ///
   /// In en, this message translates to:
-  /// **'Start Focus'**
+  /// **'Start focus'**
   String get statsEmptyTodayCta;
 
   /// Subtitle under the statistics title
@@ -719,18 +593,6 @@ abstract class AppLocalizations {
   /// **'{percent}% completion rate'**
   String statsCompletionRate(int percent);
 
-  /// Success rate metric label
-  ///
-  /// In en, this message translates to:
-  /// **'Success Rate'**
-  String get statsSuccessRateLabel;
-
-  /// Subtitle of the success rate metric
-  ///
-  /// In en, this message translates to:
-  /// **'Strict mode intact'**
-  String get statsSuccessRateSubtitle;
-
   /// Number of pause overrides used
   ///
   /// In en, this message translates to:
@@ -752,7 +614,7 @@ abstract class AppLocalizations {
   /// Title of the focus time bar chart section
   ///
   /// In en, this message translates to:
-  /// **'Focus Time (Hours)'**
+  /// **'Focus time (hours)'**
   String get statsFocusChartTitle;
 
   /// Daily focus target displayed above the chart
@@ -776,7 +638,7 @@ abstract class AppLocalizations {
   /// Total focus time of the week
   ///
   /// In en, this message translates to:
-  /// **'Weekly Total: {value}'**
+  /// **'Weekly total: {value}'**
   String statsWeeklyTotal(String value);
 
   /// Status when the weekly total is reaching the goal
@@ -797,28 +659,10 @@ abstract class AppLocalizations {
   /// **'Distractions prevented by FocusLock during sessions'**
   String get statsInterventionsSubtitle;
 
-  /// Total number of distractions blocked
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{{count} Total} other{{count} Total}}'**
-  String statsInterventionsTotal(int count);
-
-  /// Status pill indicating an app is being blocked
-  ///
-  /// In en, this message translates to:
-  /// **'Blocking'**
-  String get statsAppBlocking;
-
-  /// Shown in interventions when there are no blocked apps
-  ///
-  /// In en, this message translates to:
-  /// **'No apps are being blocked yet.'**
-  String get statsBlockedAppsEmpty;
-
   /// Title of the focus quality insights section
   ///
   /// In en, this message translates to:
-  /// **'Focus Quality & Pattern'**
+  /// **'Focus quality & pattern'**
   String get statsQualityTitle;
 
   /// Label of the insight badge
@@ -830,7 +674,7 @@ abstract class AppLocalizations {
   /// Hour range where the user focuses the most
   ///
   /// In en, this message translates to:
-  /// **'Peak Focus Window: {start} – {end}'**
+  /// **'Peak focus window: {start} – {end}'**
   String statsPeakWindow(String start, String end);
 
   /// Share of completed sessions started before noon
@@ -842,7 +686,7 @@ abstract class AppLocalizations {
   /// Title of the consistency score section
   ///
   /// In en, this message translates to:
-  /// **'Consistency Score'**
+  /// **'Consistency score'**
   String get statsConsistencyTitle;
 
   /// Consistency score out of 100
@@ -854,31 +698,31 @@ abstract class AppLocalizations {
   /// Apps page title
   ///
   /// In en, this message translates to:
-  /// **'Blocked Apps'**
+  /// **'Blocked apps'**
   String get appsAppbarTitle;
 
   /// Permissions required title
   ///
   /// In en, this message translates to:
-  /// **'Permissions Required'**
+  /// **'Permissions required'**
   String get appsPermissionsRequired;
 
   /// Grant usage access button
   ///
   /// In en, this message translates to:
-  /// **'Grant Usage Access'**
+  /// **'Grant usage access'**
   String get appsGrantUsageAccess;
 
   /// Grant accessibility access button
   ///
   /// In en, this message translates to:
-  /// **'Grant Accessibility Access'**
+  /// **'Grant accessibility access'**
   String get appsGrantAccessibilityAccess;
 
   /// Permissions gate page title
   ///
   /// In en, this message translates to:
-  /// **'Permissions Required'**
+  /// **'Permissions required'**
   String get permissionsPageTitle;
 
   /// Permissions gate page subtitle
@@ -890,13 +734,13 @@ abstract class AppLocalizations {
   /// Usage access permission label
   ///
   /// In en, this message translates to:
-  /// **'Usage Access'**
+  /// **'Usage access'**
   String get permissionsUsageStats;
 
   /// Accessibility permission label
   ///
   /// In en, this message translates to:
-  /// **'Accessibility Access'**
+  /// **'Accessibility access'**
   String get permissionsAccessibility;
 
   /// Granted permission status
@@ -998,92 +842,14 @@ abstract class AppLocalizations {
   /// Notification title for active session
   ///
   /// In en, this message translates to:
-  /// **'Focus Session Active'**
+  /// **'Focus session active'**
   String get notificationSessionActiveTitle;
-
-  /// Notification body for active session
-  ///
-  /// In en, this message translates to:
-  /// **'{task} - {minutes} minutes'**
-  String notificationSessionActiveBody(String task, int minutes);
 
   /// Notification body when recovering session
   ///
   /// In en, this message translates to:
   /// **'{task} - {minutes} minutes remaining'**
   String notificationSessionRecoveringBody(String task, int minutes);
-
-  /// First session achievement title
-  ///
-  /// In en, this message translates to:
-  /// **'First Step'**
-  String get achievementFirstSessionTitle;
-
-  /// First session achievement description
-  ///
-  /// In en, this message translates to:
-  /// **'Complete your first focus session'**
-  String get achievementFirstSessionDescription;
-
-  /// 3-day streak achievement title
-  ///
-  /// In en, this message translates to:
-  /// **'Consistent'**
-  String get achievementStreak3Title;
-
-  /// 3-day streak achievement description
-  ///
-  /// In en, this message translates to:
-  /// **'Maintain a 3-day streak'**
-  String get achievementStreak3Description;
-
-  /// 7-day streak achievement title
-  ///
-  /// In en, this message translates to:
-  /// **'Dedicated'**
-  String get achievementStreak7Title;
-
-  /// 7-day streak achievement description
-  ///
-  /// In en, this message translates to:
-  /// **'Maintain a 7-day streak'**
-  String get achievementStreak7Description;
-
-  /// 10 sessions achievement title
-  ///
-  /// In en, this message translates to:
-  /// **'Focused'**
-  String get achievementSessions10Title;
-
-  /// 10 sessions achievement description
-  ///
-  /// In en, this message translates to:
-  /// **'Complete 10 focus sessions'**
-  String get achievementSessions10Description;
-
-  /// 50 sessions achievement title
-  ///
-  /// In en, this message translates to:
-  /// **'Disciplined'**
-  String get achievementSessions50Title;
-
-  /// 50 sessions achievement description
-  ///
-  /// In en, this message translates to:
-  /// **'Complete 50 focus sessions'**
-  String get achievementSessions50Description;
-
-  /// 10 hours focus achievement title
-  ///
-  /// In en, this message translates to:
-  /// **'Deep Worker'**
-  String get achievementFocus10hTitle;
-
-  /// 10 hours focus achievement description
-  ///
-  /// In en, this message translates to:
-  /// **'Accumulate 10 hours of focus time'**
-  String get achievementFocus10hDescription;
 
   /// Home tab label
   ///
@@ -1096,12 +862,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Clear'**
   String get commonClear;
-
-  /// Header chip label
-  ///
-  /// In en, this message translates to:
-  /// **'Calm Mind'**
-  String get homeCalmMind;
 
   /// Subtitle under the greeting
   ///
@@ -1133,16 +893,10 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{Best: 1 day} other{Best: {count} days}}'**
   String homeBestStreak(int count);
 
-  /// Streak badge
-  ///
-  /// In en, this message translates to:
-  /// **'Active'**
-  String get homeStreakActive;
-
   /// Recent sessions section title
   ///
   /// In en, this message translates to:
-  /// **'Recent Activity'**
+  /// **'Recent activity'**
   String get homeRecentActivity;
 
   /// Link to statistics
@@ -1169,12 +923,6 @@ abstract class AppLocalizations {
   /// **'Cancelled'**
   String get homeRecentCancelled;
 
-  /// Pre-session header chip
-  ///
-  /// In en, this message translates to:
-  /// **'Session Setup'**
-  String get presessionSetupChip;
-
   /// Pre-session header title
   ///
   /// In en, this message translates to:
@@ -1186,18 +934,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Set your intention and lock away distractions.'**
   String get presessionReadySubtitle;
-
-  /// Task input required badge
-  ///
-  /// In en, this message translates to:
-  /// **'Required'**
-  String get presessionRequired;
-
-  /// Default task text prefilled in the input
-  ///
-  /// In en, this message translates to:
-  /// **'Build my Flutter application'**
-  String get presessionTaskDefault;
 
   /// Custom duration action
   ///
@@ -1214,7 +950,7 @@ abstract class AppLocalizations {
   /// Confirm button for the custom duration sheet
   ///
   /// In en, this message translates to:
-  /// **'Set Duration'**
+  /// **'Set duration'**
   String get presessionCustomSet;
 
   /// Selected custom duration value
@@ -1256,7 +992,7 @@ abstract class AppLocalizations {
   /// Enforcement mode section title
   ///
   /// In en, this message translates to:
-  /// **'Enforcement Mode'**
+  /// **'Enforcement mode'**
   String get presessionEnforcementMode;
 
   /// Standard enforcement mode name
@@ -1295,18 +1031,6 @@ abstract class AppLocalizations {
   /// **'Recommended'**
   String get modeRecommended;
 
-  /// Start button including the chosen duration
-  ///
-  /// In en, this message translates to:
-  /// **'Start Focus ({min} min)'**
-  String presessionStartWithDuration(int min);
-
-  /// Tip about face-down display dimming
-  ///
-  /// In en, this message translates to:
-  /// **'Putting your phone face-down will automatically dim the display.'**
-  String get presessionFaceDownTip;
-
   /// Strict mode chip label
   ///
   /// In en, this message translates to:
@@ -1337,23 +1061,11 @@ abstract class AppLocalizations {
   /// **'PAUSED'**
   String get focusPausedLabel;
 
-  /// Message when no apps are blocked
-  ///
-  /// In en, this message translates to:
-  /// **'No apps blocked'**
-  String get focusNoAppsBlocked;
-
   /// Message when one or more apps are blocked
   ///
   /// In en, this message translates to:
   /// **'{count, plural, =1{Phone is locked down • {count} app blocked} other{Phone is locked down • {count} apps blocked}}'**
   String focusLockedDownCount(int count);
-
-  /// Zen mantra shown during focus
-  ///
-  /// In en, this message translates to:
-  /// **'Put your phone down and dive in.'**
-  String get focusZenPill;
 
   /// Shown when the session runs but blocking is not effective
   ///
@@ -1418,7 +1130,7 @@ abstract class AppLocalizations {
   /// End session confirmation sheet title
   ///
   /// In en, this message translates to:
-  /// **'Break Focus Session?'**
+  /// **'Break focus session?'**
   String get focusSheetTitle;
 
   /// End session confirmation sheet body
@@ -1427,16 +1139,10 @@ abstract class AppLocalizations {
   /// **'This session will be saved as cancelled and won\'t count toward your streak.'**
   String get focusSheetBody;
 
-  /// Button to cancel the session and unlock the phone
-  ///
-  /// In en, this message translates to:
-  /// **'Unlock Phone'**
-  String get focusUnlockPhone;
-
   /// Confirm button to end the session early (standard mode)
   ///
   /// In en, this message translates to:
-  /// **'End Session'**
+  /// **'End session'**
   String get focusSheetConfirm;
 
   /// Fallback task label when no intention is set
@@ -1444,18 +1150,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your focus session'**
   String get blockedDefaultTask;
-
-  /// Fallback blocked app name
-  ///
-  /// In en, this message translates to:
-  /// **'This app'**
-  String get blockedFallbackApp;
-
-  /// Blocked app page badge
-  ///
-  /// In en, this message translates to:
-  /// **'Intervention Gate'**
-  String get blockedInterventionGate;
 
   /// Blocked app page title
   ///
@@ -1475,23 +1169,11 @@ abstract class AppLocalizations {
   /// **'You chose to focus on'**
   String get blockedYouChose;
 
-  /// Intention card badge
-  ///
-  /// In en, this message translates to:
-  /// **'Deep Work'**
-  String get blockedDeepWork;
-
   /// Remaining focus time
   ///
   /// In en, this message translates to:
   /// **'{time} remaining'**
   String blockedTimeRemaining(String time);
-
-  /// Planned session duration
-  ///
-  /// In en, this message translates to:
-  /// **'Session target: {minutes}m'**
-  String blockedSessionTarget(int minutes);
 
   /// Blocked app card title
   ///
@@ -1502,7 +1184,7 @@ abstract class AppLocalizations {
   /// Strict mode warning title
   ///
   /// In en, this message translates to:
-  /// **'Strict Mode is active'**
+  /// **'Strict mode is active'**
   String get blockedStrictActive;
 
   /// Strict mode warning body

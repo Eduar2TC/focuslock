@@ -220,8 +220,13 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               Navigator.pop(dialogContext);
               _deleteAllHistory(l10n);
             },
-            child: Text(l10n.commonDelete,
-                style: const TextStyle(color: AppTheme.errorColor)),
+            style: TextButton.styleFrom(
+              foregroundColor: AppTheme.errorColor,
+              backgroundColor: AppTheme.errorColor.withValues(alpha: 0.12),
+              minimumSize: const Size(0, 48),
+              shape: const StadiumBorder(),
+            ),
+            child: Text(l10n.commonDelete),
           ),
         ],
       ),

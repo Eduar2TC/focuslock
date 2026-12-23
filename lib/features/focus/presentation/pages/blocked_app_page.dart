@@ -430,6 +430,8 @@ class _BlockedAppPageState extends ConsumerState<BlockedAppPage> {
                   },
                   style: TextButton.styleFrom(
                     foregroundColor: AppTheme.errorColor,
+                    backgroundColor: AppTheme.errorColor.withValues(alpha: 0.12),
+                    minimumSize: const Size(0, 48),
                     shape: const StadiumBorder(),
                   ),
                   child: Text(l10n.blockedQuitSession),
