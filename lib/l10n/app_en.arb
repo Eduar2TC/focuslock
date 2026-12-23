@@ -555,16 +555,9 @@
   "@appsEmptyTitle": {
     "description": "Empty apps title"
   },
-  "appsErrorLoad": "Failed to load apps: {error}",
-  "statsErrorDescription": "Could not load statistics.",
-  "@statsErrorDescription": {
-    "description": "Error state description when statistics fail to load"
-  },
-  "@appsErrorLoad": {
-    "description": "Error loading apps",
-    "placeholders": {
-      "error": {"type": "String"}
-    }
+  "appsErrorDescription": "Could not load apps.",
+  "@appsErrorDescription": {
+    "description": "Error state description when apps fail to load"
   },
   "statsErrorDescription": "Could not load statistics.",
   "@statsErrorDescription": {

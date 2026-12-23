@@ -827,11 +827,11 @@ abstract class AppLocalizations {
   /// **'No apps found'**
   String get appsEmptyTitle;
 
-  /// Error loading apps
+  /// Error state description when apps fail to load
   ///
   /// In en, this message translates to:
-  /// **'Failed to load apps: {error}'**
-  String appsErrorLoad(String error);
+  /// **'Could not load apps.'**
+  String get appsErrorDescription;
 
   /// Error state description when statistics fail to load
   ///

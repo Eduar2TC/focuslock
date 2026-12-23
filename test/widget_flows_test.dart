@@ -10,6 +10,7 @@ import 'package:focuslock/core/models/app_models.dart';
 import 'package:focuslock/core/services/active_run_store.dart';
 import 'package:focuslock/core/services/native_focus_service.dart';
 import 'package:focuslock/features/apps/data/repositories/app_repository.dart';
+import 'package:focuslock/features/apps/presentation/pages/apps_page.dart';
 import 'package:focuslock/features/focus/data/repositories/focus_session_repository.dart';
 import 'package:focuslock/features/focus/domain/entities/focus_session.dart';
 import 'package:focuslock/features/focus/domain/usecases/pomodoro_engine.dart';
@@ -96,6 +97,16 @@ class _FakeNativeService extends NativeFocusService {
 
   @override
   Future<InstalledApp?> getCurrentForegroundApp() async => null;
+}
+
+class _FailingAppsNativeService extends _FakeNativeService {
+  int installedCalls = 0;
+
+  @override
+  Future<List<InstalledApp>> getInstalledApps() async {
+    installedCalls++;
+    throw Exception('boom');
+  }
 }
 
 final _sharedDatabase = AppDatabase();
@@ -440,6 +451,36 @@ void main() {
     await tester.tap(find.text(l10n.commonRetry));
     await tester.pumpAndSettle();
     expect(calls, 2);
+  });
+
+  testWidgets('Apps load error shows a retry action instead of an empty list',
+      (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final native = _FailingAppsNativeService();
+
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        nativeFocusServiceProvider.overrideWith((ref) => native),
+        appRepositoryProvider.overrideWith((ref) => AppRepository(prefs)),
+      ],
+      child: _app(const AppsPage(), l10n),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.text(l10n.appsErrorDescription), findsOneWidget);
+    expect(find.text(l10n.appsEmptyTitle), findsNothing);
+    expect(native.installedCalls, 1);
+
+    await tester.tap(find.text(l10n.commonRetry));
+    await tester.pumpAndSettle();
+    expect(native.installedCalls, 2);
+    expect(find.text(l10n.appsErrorDescription), findsOneWidget);
   });
 
   testWidgets('Statistics empty state shows title, description and CTA',

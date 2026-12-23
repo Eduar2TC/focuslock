@@ -448,9 +448,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get appsEmptyTitle => 'No se encontraron apps';
 
   @override
-  String appsErrorLoad(String error) {
-    return 'Error al cargar apps: $error';
-  }
+  String get appsErrorDescription => 'No se pudieron cargar las apps.';
 
   @override
   String get statsErrorDescription => 'No se pudieron cargar las estadísticas.';

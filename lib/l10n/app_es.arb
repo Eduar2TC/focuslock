@@ -130,8 +130,7 @@
   "presessionStandardNoBlockingBody": "FocusLock no tiene los permisos necesarios para bloquear apps. La sesión correrá, pero las apps no se bloquearán.",
   "presessionStandardNoBlockingContinue": "Iniciar de todos modos",
   "appsEmptyTitle": "No se encontraron apps",
-  "appsErrorLoad": "Error al cargar apps: {error}",
-  "statsErrorDescription": "No se pudieron cargar las estadísticas.",
+  "appsErrorDescription": "No se pudieron cargar las apps.",
   "statsErrorDescription": "No se pudieron cargar las estadísticas.",
 
   "notificationSessionActiveTitle": "Sesión de enfoque activa",

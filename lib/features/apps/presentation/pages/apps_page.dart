@@ -27,6 +27,7 @@ class _AppsPageState extends ConsumerState<AppsPage>
   List<InstalledApp> _installedApps = [];
   List<BlockedApp> _blockedApps = [];
   bool _isLoading = true;
+  String? _loadError;
 
   @override
   void initState() {
@@ -65,18 +66,25 @@ class _AppsPageState extends ConsumerState<AppsPage>
           _installedApps = installed;
           _blockedApps = blocked;
           _isLoading = false;
+          _loadError = null;
         });
       }
     } catch (e) {
       if (mounted) {
-        setState(() => _isLoading = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(AppLocalizations.of(context)!.appsErrorLoad('$e')),
-          ),
-        );
+        setState(() {
+          _isLoading = false;
+          _loadError = e.toString();
+        });
       }
     }
+  }
+
+  void _retryLoadApps() {
+    setState(() {
+      _isLoading = true;
+      _loadError = null;
+    });
+    _loadApps();
   }
 
   bool _isAppBlocked(String packageName) {
@@ -113,14 +121,49 @@ class _AppsPageState extends ConsumerState<AppsPage>
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
-          : Column(
-              children: [
-                if (widget.showPermissionBanner) _buildPermissionStatus(l10n),
-                Expanded(
-                  child: _buildAppsList(l10n),
+          : _loadError != null
+              ? _buildErrorState(l10n)
+              : Column(
+                  children: [
+                    if (widget.showPermissionBanner)
+                      _buildPermissionStatus(l10n),
+                    Expanded(
+                      child: _buildAppsList(l10n),
+                    ),
+                  ],
                 ),
-              ],
+    );
+  }
+
+  Widget _buildErrorState(AppLocalizations l10n) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.apps_outage_rounded,
+              size: 48,
+              color: AppTheme.onSurfaceVariant,
             ),
+            const SizedBox(height: 12),
+            Text(
+              l10n.appsErrorDescription,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+            const SizedBox(height: 16),
+            SizedBox(
+              height: 48,
+              child: FilledButton(
+                onPressed: _retryLoadApps,
+                child: Text(l10n.commonRetry),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
