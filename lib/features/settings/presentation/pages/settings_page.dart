@@ -95,7 +95,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   if (mounted) setState(() {});
                 },
                 lockedByStrict: isStrict,
-                strictNote: l10n.modeStrictDescription,
+                strictNote: l10n.settingsStrictLocked,
               ),
               _buildSwitchSetting(
                 l10n.settingsAllowCancelSession,
@@ -105,7 +105,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   if (mounted) setState(() {});
                 },
                 lockedByStrict: isStrict,
-                strictNote: l10n.modeStrictDescription,
+                strictNote: l10n.settingsStrictLocked,
               ),
             ],
           ),
@@ -357,9 +357,10 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               ],
             )
           : null,
-      // Show the stored value even when locked: in strict mode the switch is
-      // ignored, not off. Rendering `false` made it flip back on later.
-      value: value,
+      // In strict mode both options are off at runtime regardless of the
+      // stored preference (REQ-BLK-17). Show the effective value; the stored
+      // preference is untouched and comes back when switching to standard.
+      value: lockedByStrict ? false : value,
       onChanged: lockedByStrict ? null : onChanged,
       // The theme paints the selected state green regardless of enabled, so a
       // locked switch looked active. Grey it out explicitly while locked.

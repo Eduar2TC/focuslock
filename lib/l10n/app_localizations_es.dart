@@ -596,6 +596,9 @@ class AppLocalizationsEs extends AppLocalizations {
       'Aplica a las próximas sesiones. Una sesión en curso conserva el modo con el que arrancó.';
 
   @override
+  String get settingsStrictLocked => 'Desactivado en modo estricto';
+
+  @override
   String get modeRecommended => 'Recomendado';
 
   @override

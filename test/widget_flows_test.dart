@@ -155,7 +155,10 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues({
+      'allowEmergencyExit': true,
+      'allowCancelSession': true,
+    });
     final prefs = await SharedPreferences.getInstance();
     final settings = SettingsRepository(prefs);
 
@@ -178,6 +181,31 @@ void main() {
     );
     expect(selector.selected, contains('strict'));
     expect(find.text(l10n.modeStrictDescription), findsWidgets);
+
+    // Strict mode disables both options at runtime: the switches show off
+    // and disabled even though the stored preference stays on.
+    var switches = tester
+        .widgetList<SwitchListTile>(find.byType(SwitchListTile))
+        .toList();
+    expect(switches[0].value, isFalse);
+    expect(switches[0].onChanged, isNull);
+    expect(switches[1].value, isFalse);
+    expect(switches[1].onChanged, isNull);
+    expect(find.text(l10n.settingsStrictLocked), findsNWidgets(2));
+    expect(settings.allowEmergencyExit, isTrue);
+    expect(settings.allowCancelSession, isTrue);
+
+    // Back to standard: the stored preferences apply again and are editable.
+    await tester.tap(find.text(l10n.modeStandard));
+    await tester.pumpAndSettle();
+    switches = tester
+        .widgetList<SwitchListTile>(find.byType(SwitchListTile))
+        .toList();
+    expect(switches[0].value, isTrue);
+    expect(switches[0].onChanged, isNotNull);
+    expect(switches[1].value, isTrue);
+    expect(switches[1].onChanged, isNotNull);
+    expect(find.text(l10n.settingsStrictLocked), findsNothing);
   });
 
   testWidgets('Strict session shows the pause-disabled notice', (tester) async {

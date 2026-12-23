@@ -588,6 +588,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Applies to the next sessions. A session already running keeps the mode it started with.';
 
   @override
+  String get settingsStrictLocked => 'Disabled in strict mode';
+
+  @override
   String get modeRecommended => 'Recommended';
 
   @override

@@ -717,6 +717,7 @@
   },
   "modeStrictDescription": "No cancel button and no bypass. The session runs until the end.",
   "settingsModeAppliesNextSession": "Applies to the next sessions. A session already running keeps the mode it started with.",
+  "settingsStrictLocked": "Disabled in strict mode",
   "@settingsModeAppliesNextSession": {
     "description": "Explains that the global mode change does not affect a running session"
   },

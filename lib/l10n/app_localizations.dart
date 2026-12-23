@@ -1025,6 +1025,12 @@ abstract class AppLocalizations {
   /// **'Applies to the next sessions. A session already running keeps the mode it started with.'**
   String get settingsModeAppliesNextSession;
 
+  /// No description provided for @settingsStrictLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Disabled in strict mode'**
+  String get settingsStrictLocked;
+
   /// Recommended mode badge
   ///
   /// In en, this message translates to:
