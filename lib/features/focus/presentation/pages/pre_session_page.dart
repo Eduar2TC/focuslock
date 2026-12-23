@@ -49,6 +49,13 @@ class _PreSessionPageState extends ConsumerState<PreSessionPage> {
     return repository.getBlockedApps().where((app) => app.enabled).toList();
   }
 
+  /// Vuelve a construir la página al regresar de Gestionar para que el
+  /// contador y los chips reflejen los cambios guardados.
+  Future<void> _openBlockedApps() async {
+    await context.push('/apps');
+    if (mounted) setState(() {});
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -294,7 +301,7 @@ class _PreSessionPageState extends ConsumerState<PreSessionPage> {
               ),
             ),
             TextButton.icon(
-              onPressed: () => context.push('/apps'),
+              onPressed: _openBlockedApps,
               style: TextButton.styleFrom(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 minimumSize: const Size(0, 40),
@@ -325,7 +332,7 @@ class _PreSessionPageState extends ConsumerState<PreSessionPage> {
               ...visible.map((app) => _AppBlockChip(app: app)),
               if (extra > 0)
                 PressableScale(
-                  onTap: () => context.push('/apps'),
+                  onTap: _openBlockedApps,
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                     decoration: BoxDecoration(
