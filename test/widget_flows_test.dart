@@ -384,6 +384,36 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('Statistics empty state offers to resume an active session',
+      (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final native = _FakeNativeService();
+    final controller = await _buildController(prefs, native);
+    controller.prepareSession('Deep work', durationMinutes: 25);
+    await controller.startSession();
+
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        focusSessionControllerProvider.overrideWith((ref) => controller),
+        statisticsProvider.overrideWith((ref) async =>
+            computeStatistics(const <FocusSession>[], 0, const [])),
+      ],
+      child: _app(const StatisticsPage(), l10n),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.text(l10n.homeResumeSession), findsOneWidget);
+    expect(find.text(l10n.statsEmptyTodayCta), findsNothing);
+
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('Statistics empty state shows title, description and CTA',
       (tester) async {
     tester.view.physicalSize = const Size(1080, 2400);
@@ -391,8 +421,13 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final controller = await _buildController(prefs, _FakeNativeService());
+
     await tester.pumpWidget(ProviderScope(
       overrides: [
+        focusSessionControllerProvider.overrideWith((ref) => controller),
         statisticsProvider.overrideWith((ref) async =>
             computeStatistics(const <FocusSession>[], 0, const [])),
       ],

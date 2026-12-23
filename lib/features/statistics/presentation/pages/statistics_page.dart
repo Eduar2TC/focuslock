@@ -87,6 +87,9 @@ class _StatisticsPageState extends ConsumerState<StatisticsPage> {
     AppLocalizations l10n,
     StatisticsData data,
   ) {
+    final hasActiveSession = ref.watch(
+      focusSessionControllerProvider.select((s) => s?.session.isActive ?? false),
+    );
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 96),
       children: [
@@ -124,8 +127,14 @@ class _StatisticsPageState extends ConsumerState<StatisticsPage> {
                 width: double.infinity,
                 height: 48,
                 child: FilledButton(
-                  onPressed: () => context.push('/pre-session'),
-                  child: Text(l10n.statsEmptyTodayCta),
+                  onPressed: () => hasActiveSession
+                      ? context.go('/focus')
+                      : context.push('/pre-session'),
+                  child: Text(
+                    hasActiveSession
+                        ? l10n.homeResumeSession
+                        : l10n.statsEmptyTodayCta,
+                  ),
                 ),
               ),
             ],
