@@ -41,6 +41,15 @@ class FocusAccessibilityService : AccessibilityService() {
         private var lastHandledPackage: String? = null
         private var lastHandledAtMs: Long = 0L
 
+        /// UsageStats can lag behind the window-state event during a launch.
+        /// If the blocked app does not look foreground yet, re-check briefly
+        /// instead of dropping the event: a late event from FocusLock must
+        /// still be ignored, but a real launch must not be lost (REQ-BLK-34).
+        private const val FOREGROUND_RETRY_INTERVAL_MS = 250L
+        private const val FOREGROUND_RETRY_MAX_MS = 1500L
+        private var retryPackage: String? = null
+        private var retryStartedAtMs: Long = 0L
+
         /// Intercepciones pendientes desde el último consumo. Un slot único
         /// perdía los intentos rápidos (REQ-BLK-35).
         private var pendingAttempts: Int = 0
@@ -84,6 +93,8 @@ class FocusAccessibilityService : AccessibilityService() {
             pendingAttempts = 0
             lastHandledPackage = null
             lastHandledAtMs = 0L
+            retryPackage = null
+            retryStartedAtMs = 0L
         }
 
         /// Reads the pending attempt without consuming it, so the caller can
@@ -231,7 +242,13 @@ class FocusAccessibilityService : AccessibilityService() {
 
             val packageName = event.packageName?.toString() ?: return
 
-            if (packageName == this.packageName) return
+            if (packageName == this.packageName) {
+                // Al cambiar de FocusLock a una app bloqueada, Android puede
+                // entregar primero el evento de nuestra propia ventana. Usarlo
+                // para revisar el primer plano evita perder el intento.
+                checkForegroundAsync()
+                return
+            }
 
             handleForegroundPackage(packageName)
         }
@@ -244,16 +261,63 @@ class FocusAccessibilityService : AccessibilityService() {
         // llegar cuando FocusLock ya está al frente. Si la app bloqueada no es
         // la app en primer plano, no es un intento nuevo: contarlo reabría la
         // página de bloqueo justo en el primer tap de "Volver al enfoque".
-        val foreground = try {
+        // Pero UsageStats puede tardar en actualizarse al lanzar la app, así
+        // que se reverifica antes de descartar el evento.
+        val foreground = currentForegroundPackage(packageName)
+        if (foreground != null && foreground != packageName) {
+            scheduleForegroundRetry(packageName)
+            return
+        }
+        processBlockedApp(packageName)
+    }
+
+    private fun currentForegroundPackage(packageName: String): String? {
+        return try {
             AppUsageManager(this).getCurrentForegroundApp()?.packageName
         } catch (e: Exception) {
             Log.e(TAG, "Failed to check foreground before handling $packageName", e)
             null
         }
-        if (foreground != null && foreground != packageName) {
+    }
+
+    @Synchronized
+    private fun scheduleForegroundRetry(packageName: String) {
+        val now = SystemClock.elapsedRealtime()
+        if (retryPackage == packageName && now - retryStartedAtMs < FOREGROUND_RETRY_MAX_MS) {
+            return
+        }
+        retryPackage = packageName
+        retryStartedAtMs = now
+        worker.postDelayed({ retryForeground(packageName, now) }, FOREGROUND_RETRY_INTERVAL_MS)
+    }
+
+    @Synchronized
+    private fun retryForeground(packageName: String, startedAtMs: Long) {
+        if (retryPackage != packageName || retryStartedAtMs != startedAtMs) return
+        if (!isBlockingActive || !blockedPackages.contains(packageName)) {
+            retryPackage = null
+            retryStartedAtMs = 0L
+            return
+        }
+        val now = SystemClock.elapsedRealtime()
+        val foreground = currentForegroundPackage(packageName)
+        if (foreground == packageName || foreground == null) {
+            retryPackage = null
+            retryStartedAtMs = 0L
+            processBlockedApp(packageName)
+            return
+        }
+        if (now - startedAtMs >= FOREGROUND_RETRY_MAX_MS) {
+            retryPackage = null
+            retryStartedAtMs = 0L
             Log.d(TAG, "Ignored non-foreground event: $packageName (foreground: $foreground)")
             return
         }
+        worker.postDelayed({ retryForeground(packageName, startedAtMs) }, FOREGROUND_RETRY_INTERVAL_MS)
+    }
+
+    @Synchronized
+    private fun processBlockedApp(packageName: String) {
         val now = SystemClock.elapsedRealtime()
         if (packageName == lastHandledPackage &&
             now - lastHandledAtMs < DUPLICATE_WINDOW_MS
