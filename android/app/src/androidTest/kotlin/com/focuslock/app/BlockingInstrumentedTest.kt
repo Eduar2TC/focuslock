@@ -4,12 +4,16 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
+import android.os.Build
+import android.os.ParcelFileDescriptor
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import com.focuslock.app.accessibility.FocusAccessibilityService
 import com.focuslock.app.blocking.BlockingState
 import com.focuslock.app.blocking.BlockingStateStore
 import com.focuslock.app.notifications.FocusForegroundService
+import com.focuslock.app.notifications.FocusNotificationManager
 import java.io.File
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -221,5 +225,45 @@ class BlockingInstrumentedTest {
         channel = channelFor(sound = false, vibration = false)
         assertNull("silent: sound", channel.sound)
         assertFalse("silent: vibration", channel.shouldVibrate())
+    }
+
+    @Test
+    fun playAlertPostsNotificationOnSelectedChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val pfd = InstrumentationRegistry.getInstrumentation().uiAutomation
+                .executeShellCommand("pm grant ${context.packageName} android.permission.POST_NOTIFICATIONS")
+            ParcelFileDescriptor.AutoCloseInputStream(pfd).use { it.readBytes() }
+        }
+        val manager = context.getSystemService(NotificationManager::class.java)
+        FocusForegroundService.ensureAlertChannels(manager)
+        val alerts = FocusNotificationManager(context)
+
+        val combos = listOf(
+            true to true,
+            true to false,
+            false to true,
+            false to false,
+        )
+        for ((sound, vibration) in combos) {
+            val expected = FocusForegroundService.alertChannelId(sound, vibration)
+            alerts.playAlert("Alerta", "Prueba", sound, vibration)
+            val posted = waitFor {
+                manager.activeNotifications.any { active ->
+                    active.id == FocusForegroundService.NOTIFICATION_ID_ALERT &&
+                        (Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
+                            active.notification.channelId == expected)
+                }
+            }
+            assertTrue(
+                "alert not posted on $expected (sound=$sound, vibration=$vibration)",
+                posted
+            )
+            manager.cancel(FocusForegroundService.NOTIFICATION_ID_ALERT)
+            waitFor {
+                manager.activeNotifications.none {
+                    it.id == FocusForegroundService.NOTIFICATION_ID_ALERT
+                }
+            }
+        }
     }
 }
