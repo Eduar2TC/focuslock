@@ -52,9 +52,13 @@ class _PermissionsPageState extends ConsumerState<PermissionsPage>
         _permissions = result;
         _loading = false;
       });
-    } catch (e) {
+    } catch (_) {
       if (mounted) {
         setState(() => _loading = false);
+        final l10n = AppLocalizations.of(context)!;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.permissionsCheckError)),
+        );
       }
     }
   }

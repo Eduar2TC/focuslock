@@ -114,6 +114,7 @@
   "appsGrantAccessibilityAccess": "Conceder acceso de accesibilidad",
   "permissionsPageTitle": "Permisos requeridos",
   "permissionsPageSubtitle": "Una sesión estricta bloquea otras apps. FocusLock necesita estos permisos para funcionar.",
+  "permissionsCheckError": "No se pudieron comprobar los permisos.",
   "permissionsUsageStats": "Acceso de uso",
   "permissionsAccessibility": "Acceso de accesibilidad",
   "permissionsGranted": "Concedido",

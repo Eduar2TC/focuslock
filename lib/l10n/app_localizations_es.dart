@@ -392,6 +392,9 @@ class AppLocalizationsEs extends AppLocalizations {
       'Una sesión estricta bloquea otras apps. FocusLock necesita estos permisos para funcionar.';
 
   @override
+  String get permissionsCheckError => 'No se pudieron comprobar los permisos.';
+
+  @override
   String get permissionsUsageStats => 'Acceso de uso';
 
   @override

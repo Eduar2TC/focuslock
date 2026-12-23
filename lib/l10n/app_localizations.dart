@@ -731,6 +731,12 @@ abstract class AppLocalizations {
   /// **'A strict session blocks other apps. FocusLock needs these permissions to work.'**
   String get permissionsPageSubtitle;
 
+  /// No description provided for @permissionsCheckError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not check permissions.'**
+  String get permissionsCheckError;
+
   /// Usage access permission label
   ///
   /// In en, this message translates to:

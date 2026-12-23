@@ -482,6 +482,7 @@
     "description": "Permissions gate page title"
   },
   "permissionsPageSubtitle": "A strict session blocks other apps. FocusLock needs these permissions to work.",
+  "permissionsCheckError": "Could not check permissions.",
   "@permissionsPageSubtitle": {
     "description": "Permissions gate page subtitle"
   },
