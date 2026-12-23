@@ -26,9 +26,61 @@ class FocusForegroundService : Service() {
     companion object {
         const val CHANNEL_ID = "focuslock_channel"
         const val CHANNEL_ID_ALERT = "focuslock_alert_channel"
-        // Silent variant: on API 26+ the channel owns sound and vibration, so
-        // the user preference can only be honored by picking a channel.
+        // Variants: on API 26+ the channel owns sound and vibration, so the
+        // two user preferences (sound, vibration) need one channel each.
+        const val CHANNEL_ID_ALERT_SOUND = "focuslock_alert_channel_sound"
+        const val CHANNEL_ID_ALERT_VIBRATION = "focuslock_alert_channel_vibration"
         const val CHANNEL_ID_ALERT_SILENT = "focuslock_alert_channel_silent"
+
+        /** Channel that matches the user preferences (REQ-BLK-28). */
+        internal fun alertChannelId(soundEnabled: Boolean, vibrationEnabled: Boolean): String =
+            when {
+                soundEnabled && vibrationEnabled -> CHANNEL_ID_ALERT
+                soundEnabled -> CHANNEL_ID_ALERT_SOUND
+                vibrationEnabled -> CHANNEL_ID_ALERT_VIBRATION
+                else -> CHANNEL_ID_ALERT_SILENT
+            }
+
+        /** Creates the four alert channels; safe to call repeatedly. */
+        internal fun ensureAlertChannels(manager: NotificationManager) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+            val sound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+            val audioAttributes = AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build()
+
+            manager.createNotificationChannel(
+                NotificationChannel(CHANNEL_ID_ALERT, "Focus Alerts", NotificationManager.IMPORTANCE_HIGH).apply {
+                    description = "Alerts when focus cycles or sessions complete"
+                    enableVibration(true)
+                    vibrationPattern = longArrayOf(0, 300, 200, 300)
+                    setSound(sound, audioAttributes)
+                }
+            )
+            manager.createNotificationChannel(
+                NotificationChannel(CHANNEL_ID_ALERT_SOUND, "Focus Alerts (sound)", NotificationManager.IMPORTANCE_HIGH).apply {
+                    description = "Alerts with sound only"
+                    enableVibration(false)
+                    setSound(sound, audioAttributes)
+                }
+            )
+            manager.createNotificationChannel(
+                NotificationChannel(CHANNEL_ID_ALERT_VIBRATION, "Focus Alerts (vibration)", NotificationManager.IMPORTANCE_HIGH).apply {
+                    description = "Alerts with vibration only"
+                    enableVibration(true)
+                    vibrationPattern = longArrayOf(0, 300, 200, 300)
+                    setSound(null, null)
+                }
+            )
+            manager.createNotificationChannel(
+                NotificationChannel(CHANNEL_ID_ALERT_SILENT, "Focus Alerts (silent)", NotificationManager.IMPORTANCE_HIGH).apply {
+                    description = "Alerts with sound and vibration turned off in settings"
+                    enableVibration(false)
+                    setSound(null, null)
+                }
+            )
+        }
         const val NOTIFICATION_ID = 1
         const val NOTIFICATION_ID_ALERT = 2
 
@@ -125,38 +177,7 @@ class FocusForegroundService : Service() {
     }
 
     private fun createAlertNotificationChannel() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val notificationManager = getSystemService(NotificationManager::class.java)
-
-            val loud = NotificationChannel(
-                CHANNEL_ID_ALERT,
-                "Focus Alerts",
-                NotificationManager.IMPORTANCE_HIGH
-            ).apply {
-                description = "Alerts when focus cycles or sessions complete"
-                enableVibration(true)
-                vibrationPattern = longArrayOf(0, 300, 200, 300)
-                setSound(
-                    RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION),
-                    AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_NOTIFICATION)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                        .build()
-                )
-            }
-            notificationManager.createNotificationChannel(loud)
-
-            val silent = NotificationChannel(
-                CHANNEL_ID_ALERT_SILENT,
-                "Focus Alerts (silent)",
-                NotificationManager.IMPORTANCE_HIGH
-            ).apply {
-                description = "Alerts with sound and vibration turned off in settings"
-                enableVibration(false)
-                setSound(null, null)
-            }
-            notificationManager.createNotificationChannel(silent)
-        }
+        ensureAlertChannels(getSystemService(NotificationManager::class.java))
     }
 
     private fun createNotification(title: String, body: String): Notification {
@@ -234,11 +255,7 @@ class FocusNotificationManager(private val context: Context) {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val channelId = if (soundEnabled || vibrationEnabled) {
-            FocusForegroundService.CHANNEL_ID_ALERT
-        } else {
-            FocusForegroundService.CHANNEL_ID_ALERT_SILENT
-        }
+        val channelId = FocusForegroundService.alertChannelId(soundEnabled, vibrationEnabled)
 
         val builder = NotificationCompat.Builder(context, channelId)
             .setContentTitle(title)
@@ -264,7 +281,9 @@ class FocusNotificationManager(private val context: Context) {
         val notification = builder.build()
         notificationManager.notify(FocusForegroundService.NOTIFICATION_ID_ALERT, notification)
 
-        if (vibrationEnabled) {
+        // On API 26+ the channel owns vibration; calling the Vibrator here
+        // too would buzz twice (and bypass the user's channel settings).
+        if (vibrationEnabled && Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
             vibrateDevice()
         }
     }

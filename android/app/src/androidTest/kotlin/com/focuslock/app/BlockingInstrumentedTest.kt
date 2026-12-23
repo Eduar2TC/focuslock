@@ -1,5 +1,7 @@
 package com.focuslock.app
 
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import androidx.test.core.app.ApplicationProvider
@@ -186,5 +188,38 @@ class BlockingInstrumentedTest {
         )
         assertEquals("FocusLock", fallbackTitle)
         assertEquals("Focus session active", fallbackBody)
+    }
+
+    @Test
+    fun alertChannelsRespectSoundAndVibrationPreferences() {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        FocusForegroundService.ensureAlertChannels(manager)
+
+        fun channelFor(sound: Boolean, vibration: Boolean): NotificationChannel {
+            val id = FocusForegroundService.alertChannelId(sound, vibration)
+            val channel: NotificationChannel? = manager.getNotificationChannel(id)
+            assertNotNull("missing alert channel $id", channel)
+            return channel!!
+        }
+
+        // Both on: loud channel (REQ-BLK-27 / REQ-BLK-28).
+        var channel = channelFor(sound = true, vibration = true)
+        assertNotNull("both: sound", channel.sound)
+        assertTrue("both: vibration", channel.shouldVibrate())
+
+        // Sound on, vibration off: no vibration on the channel.
+        channel = channelFor(sound = true, vibration = false)
+        assertNotNull("sound only: sound", channel.sound)
+        assertFalse("sound only: vibration", channel.shouldVibrate())
+
+        // Sound off, vibration on: silent channel with vibration.
+        channel = channelFor(sound = false, vibration = true)
+        assertNull("vibration only: sound", channel.sound)
+        assertTrue("vibration only: vibration", channel.shouldVibrate())
+
+        // Both off: silent channel.
+        channel = channelFor(sound = false, vibration = false)
+        assertNull("silent: sound", channel.sound)
+        assertFalse("silent: vibration", channel.shouldVibrate())
     }
 }
