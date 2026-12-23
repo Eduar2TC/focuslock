@@ -145,33 +145,45 @@ class _StatisticsPageState extends ConsumerState<StatisticsPage> {
         ? fmt.format(period.start)
         : '${fmt.format(period.start)} – ${fmt.format(period.end)}';
 
+    final titleBlock = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          l10n.statsAppbarTitle,
+          style: const TextStyle(
+            fontFamily: AppTheme.fontFamily,
+            fontSize: 20,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.2,
+            color: AppTheme.onSurface,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          l10n.statsSubtitle,
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+      ],
+    );
+    final badge = _RangeBadge(range: range);
+    final largeText = MediaQuery.textScalerOf(context).scale(1) >= 1.5;
+    if (largeText) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          titleBlock,
+          const SizedBox(height: 12),
+          badge,
+        ],
+      );
+    }
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                l10n.statsAppbarTitle,
-                style: const TextStyle(
-                  fontFamily: AppTheme.fontFamily,
-                  fontSize: 20,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: -0.2,
-                  color: AppTheme.onSurface,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                l10n.statsSubtitle,
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            ],
-          ),
-        ),
+        Expanded(child: titleBlock),
         const SizedBox(width: 12),
-        _RangeBadge(range: range),
+        badge,
       ],
     );
   }

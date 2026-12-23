@@ -184,16 +184,25 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage>
               color: color,
             ),
             const SizedBox(width: 8),
-            Text(
-              '$label: ',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-            Text(
-              status,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: color,
-                    fontWeight: FontWeight.w700,
-                  ),
+            Flexible(
+              child: Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(
+                      text: '$label: ',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                    TextSpan(
+                      text: status,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: color,
+                            fontWeight: FontWeight.w700,
+                          ),
+                    ),
+                  ],
+                ),
+                textAlign: TextAlign.center,
+              ),
             ),
           ],
         ),
