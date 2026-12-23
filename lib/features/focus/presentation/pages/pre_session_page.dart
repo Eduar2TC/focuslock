@@ -39,8 +39,9 @@ class _PreSessionPageState extends ConsumerState<PreSessionPage> {
   List<int> get _durationOptions {
     final options = <int>[15, 25, 45, 60];
     if (!options.contains(_selectedDuration)) {
-      options.insert(0, _selectedDuration);
+      options.add(_selectedDuration);
     }
+    options.sort();
     return options;
   }
 
