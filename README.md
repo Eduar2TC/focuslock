@@ -16,7 +16,9 @@ FocusLock is not a Pomodoro timer. It is a system that helps the user physically
 |----------|------------|
 | ![Settings](screenshots/settings.png) | ![Statistics](screenshots/statistics.png) |
 
-<p align="center"><img src="screenshots/apps.png" width="270" alt="Blocked apps" /></p>
+| Blocked apps |
+|--------------|
+| <img src="screenshots/apps.png" width="400" alt="Blocked apps" /> |
 
 ## Main features
 
