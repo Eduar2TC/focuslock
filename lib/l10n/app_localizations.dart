@@ -833,11 +833,11 @@ abstract class AppLocalizations {
   /// **'Failed to load apps: {error}'**
   String appsErrorLoad(String error);
 
-  /// Error loading statistics
+  /// Error state description when statistics fail to load
   ///
   /// In en, this message translates to:
-  /// **'Error loading statistics: {error}'**
-  String statsErrorLoad(String error);
+  /// **'Could not load statistics.'**
+  String get statsErrorDescription;
 
   /// Notification title for active session
   ///
@@ -862,6 +862,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Clear'**
   String get commonClear;
+
+  /// Retry button label
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get commonRetry;
 
   /// Subtitle under the greeting
   ///

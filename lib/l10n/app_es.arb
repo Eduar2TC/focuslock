@@ -131,13 +131,8 @@
   "presessionStandardNoBlockingContinue": "Iniciar de todos modos",
   "appsEmptyTitle": "No se encontraron apps",
   "appsErrorLoad": "Error al cargar apps: {error}",
-  "statsErrorLoad": "Error al cargar estadísticas: {error}",
-  "@statsErrorLoad": {
-    "description": "Error loading statistics",
-    "placeholders": {
-      "error": {"type": "String"}
-    }
-  },
+  "statsErrorDescription": "No se pudieron cargar las estadísticas.",
+  "statsErrorDescription": "No se pudieron cargar las estadísticas.",
 
   "notificationSessionActiveTitle": "Sesión de enfoque activa",
   "notificationSessionRecoveringBody": "{task} - {minutes} minutos restantes",
@@ -145,6 +140,7 @@
   "navHome": "Inicio",
 
   "commonClear": "Limpiar",
+  "commonRetry": "Reintentar",
 
   "homeScheduleReady": "Listo para tu próxima sesión de enfoque.",
   "homeScheduleActive": "Tienes una sesión de enfoque en curso.",

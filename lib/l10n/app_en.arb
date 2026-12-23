@@ -556,18 +556,19 @@
     "description": "Empty apps title"
   },
   "appsErrorLoad": "Failed to load apps: {error}",
+  "statsErrorDescription": "Could not load statistics.",
+  "@statsErrorDescription": {
+    "description": "Error state description when statistics fail to load"
+  },
   "@appsErrorLoad": {
     "description": "Error loading apps",
     "placeholders": {
       "error": {"type": "String"}
     }
   },
-  "statsErrorLoad": "Error loading statistics: {error}",
-  "@statsErrorLoad": {
-    "description": "Error loading statistics",
-    "placeholders": {
-      "error": {"type": "String"}
-    }
+  "statsErrorDescription": "Could not load statistics.",
+  "@statsErrorDescription": {
+    "description": "Error state description when statistics fail to load"
   },
 
   "notificationSessionActiveTitle": "Focus session active",
@@ -591,6 +592,10 @@
   "commonClear": "Clear",
   "@commonClear": {
     "description": "Clear text field action"
+  },
+  "commonRetry": "Retry",
+  "@commonRetry": {
+    "description": "Retry button label"
   },
 
   "homeScheduleReady": "Ready for your next focus session.",

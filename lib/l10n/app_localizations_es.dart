@@ -453,9 +453,7 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String statsErrorLoad(String error) {
-    return 'Error al cargar estadísticas: $error';
-  }
+  String get statsErrorDescription => 'No se pudieron cargar las estadísticas.';
 
   @override
   String get notificationSessionActiveTitle => 'Sesión de enfoque activa';
@@ -470,6 +468,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get commonClear => 'Limpiar';
+
+  @override
+  String get commonRetry => 'Reintentar';
 
   @override
   String get homeScheduleReady => 'Listo para tu próxima sesión de enfoque.';

@@ -35,17 +35,32 @@ class _StatisticsPageState extends ConsumerState<StatisticsPage> {
 
   Widget _buildError(BuildContext context, AppLocalizations l10n) {
     return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(
-            Icons.analytics_outlined,
-            size: 48,
-            color: AppTheme.onSurfaceVariant,
-          ),
-          const SizedBox(height: 12),
-          Text(l10n.statsErrorLoad('')),
-        ],
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.analytics_outlined,
+              size: 48,
+              color: AppTheme.onSurfaceVariant,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              l10n.statsErrorDescription,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+            const SizedBox(height: 16),
+            SizedBox(
+              height: 48,
+              child: FilledButton(
+                onPressed: () => ref.invalidate(statisticsProvider),
+                child: Text(l10n.commonRetry),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

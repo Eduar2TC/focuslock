@@ -414,6 +414,34 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('Statistics error state explains the failure and retries',
+      (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    var calls = 0;
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        statisticsProvider.overrideWith((ref) async {
+          calls++;
+          throw Exception('boom');
+        }),
+      ],
+      child: _app(const StatisticsPage(), l10n),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.text(l10n.statsErrorDescription), findsOneWidget);
+    expect(find.text(l10n.commonRetry), findsOneWidget);
+    expect(calls, 1);
+
+    await tester.tap(find.text(l10n.commonRetry));
+    await tester.pumpAndSettle();
+    expect(calls, 2);
+  });
+
   testWidgets('Statistics empty state shows title, description and CTA',
       (tester) async {
     tester.view.physicalSize = const Size(1080, 2400);
