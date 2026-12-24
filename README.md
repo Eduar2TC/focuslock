@@ -89,8 +89,6 @@ The timer uses `endTimestamp` as the source of truth for the remaining time; `Ti
 remaining = endTimestamp - DateTime.now()
 ```
 
-See `specs/session-lifecycle.md` for the full contract.
-
 ## State machine
 
 ```
@@ -109,8 +107,6 @@ IDLE → PREPARING → FOCUS → PAUSED → FOCUS
 | Accessibility Service | Intervene when a blocked app is opened |
 | Foreground Service | Persistent notification and live process; blocking rearms from native state |
 | Notifications | Notify session status |
-
-See `specs/permissions.md` and `specs/blocking.md`.
 
 ## Testing
 
