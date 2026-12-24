@@ -31,6 +31,10 @@ class FocusSessionController extends StateNotifier<FocusSessionState?> {
   /// del camino de bloqueo, para que la UI reaccione (ADR-002/ADR-005).
   final void Function(BlockingStatus status, String? error)? _onBlockingChanged;
 
+  /// Se invoca cuando falla la alerta local, para que la UI avise que la
+  /// notificación no se publicó (REQ-BLK-29).
+  final void Function(bool notificationsEnabled)? _onAlertFailed;
+
   StreamSubscription<FocusSessionState>? _stateSubscription;
 
   bool _sessionSaved = false;
@@ -75,8 +79,10 @@ class FocusSessionController extends StateNotifier<FocusSessionState?> {
     this._runStore, {
     void Function()? onSessionPersisted,
     void Function(BlockingStatus status, String? error)? onBlockingChanged,
+    void Function(bool notificationsEnabled)? onAlertFailed,
   })  : _onSessionPersisted = onSessionPersisted,
         _onBlockingChanged = onBlockingChanged,
+        _onAlertFailed = onAlertFailed,
         super(null) {
     _stateSubscription = _engine.stateStream.listen((sessionState) {
       if (!mounted) return;
@@ -156,6 +162,9 @@ class FocusSessionController extends StateNotifier<FocusSessionState?> {
     }
   }
 
+  /// Dispara la alerta local. Un fallo no se traga: deja el permiso de
+  /// notificaciones como falso para que la UI avise que la alerta no se
+  /// publicó (REQ-BLK-21 / REQ-BLK-29).
   void _playAlert(String body) {
     _nativeService
         .playAlert(
@@ -164,7 +173,9 @@ class FocusSessionController extends StateNotifier<FocusSessionState?> {
           soundEnabled: _settings.soundEnabled,
           vibrationEnabled: _settings.vibrationEnabled,
         )
-        .catchError((_) {});
+        .catchError((_) {
+      _onAlertFailed?.call(false);
+    });
   }
 
   /// Localized strings for the notification and alerts. Before the widget
