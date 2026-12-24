@@ -250,7 +250,15 @@ class FocusAccessibilityService : AccessibilityService() {
                 return
             }
 
-            handleForegroundPackage(packageName)
+            if (blockedPackages.contains(packageName)) {
+                handleForegroundPackage(packageName)
+            } else {
+                // Red de seguridad: el evento de la app bloqueada puede
+                // perderse si Android lo agrupa con otro cambio de ventana.
+                // Revisar el primer plano real en cada cambio evita que una
+                // app bloqueada quede abierta sin interceptar (REQ-BLK-11).
+                checkForegroundAsync()
+            }
         }
     }
 
@@ -386,7 +394,7 @@ class FocusAccessibilityService : AccessibilityService() {
                 info.eventTypes = AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
                 info.feedbackType = AccessibilityServiceInfo.FEEDBACK_GENERIC
                 info.flags = AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS
-                info.notificationTimeout = 500
+                info.notificationTimeout = 0
                 serviceInfo = info
             }
         } catch (e: Exception) {
